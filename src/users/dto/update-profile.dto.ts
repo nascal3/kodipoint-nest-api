@@ -51,6 +51,7 @@ export class UpdateProfileDto {
     required: false,
   })
   @IsString()
+  @IsOptional()
   billingAddress: string;
 
   @ApiProperty({
@@ -59,6 +60,7 @@ export class UpdateProfileDto {
     required: false,
   })
   @IsString()
+  @IsOptional()
   billingEmail: string;
 
   @ApiProperty({
@@ -69,7 +71,7 @@ export class UpdateProfileDto {
   @IsString()
   @IsOptional()
   @IsPhoneNumber()
-  billingPhone?: string | null;
+  billingPhone?: string;
 
   @ApiProperty({
     description:
@@ -78,5 +80,6 @@ export class UpdateProfileDto {
     required: false,
   })
   @IsString()
+  @IsOptional()
   organization: string;
 }
