@@ -18,6 +18,7 @@ export class PdfService {
         const doc = new PDFDocument({
           size: 'A4',
           margin: 50,
+          bufferPages: true,
           info: { Producer: 'RentManager' },
         });
 

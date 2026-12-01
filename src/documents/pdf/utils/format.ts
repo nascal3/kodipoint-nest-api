@@ -11,9 +11,7 @@ type TemporalDateLike =
   | Temporal.Instant
   | Temporal.ZonedDateTime;
 
-function toJsDate(
-  value: Date | string | TemporalDateLike,
-): Date {
+function toJsDate(value: Date | string | TemporalDateLike): Date {
   if (value instanceof Date) return value;
   if (value instanceof Temporal.PlainDate) {
     const [year, month, day] = value.toString().split('-').map(Number);
@@ -75,11 +73,12 @@ export function formatAmount(
 
 export function formatDate(
   value: Date | string | TemporalDateLike | null | undefined,
+  locale = 'en-GB',
 ) {
   if (!value) return '—';
   const date = toJsDate(value);
   if (Number.isNaN(date.getTime())) return '—';
-  return date.toLocaleDateString('en-GB', {
+  return date.toLocaleDateString(locale, {
     day: '2-digit',
     month: 'long',
     year: 'numeric',
@@ -143,25 +142,36 @@ export function formatInvoiceStatus(status: string | null | undefined) {
     .join(' ');
 }
 
-export function invoiceStatusColor(status: string | null | undefined): string {
-  const s = String(status ?? '')
+export interface InvoiceStatusBadge {
+  text: string;
+  background: string;
+  border: string;
+}
+
+const INVOICE_STATUS_BADGES: Record<string, InvoiceStatusBadge> = {
+  DRAFT: { text: '#475569', background: '#f1f5f9', border: '#cbd5e1' },
+  ISSUED: { text: '#2563eb', background: '#eff6ff', border: '#bfdbfe' },
+  PARTIALLY_PAID: {
+    text: '#92400e',
+    background: '#fffbeb',
+    border: '#fde68a',
+  },
+  PAID: { text: '#047857', background: '#ecfdf5', border: '#a7f3d0' },
+  OVERDUE: { text: '#b91c1c', background: '#fef2f2', border: '#fecaca' },
+  CANCELLED: { text: '#6b21a8', background: '#faf5ff', border: '#e9d5ff' },
+};
+
+export function invoiceStatusBadge(
+  status: string | null | undefined,
+): InvoiceStatusBadge {
+  const normalised = String(status ?? '')
     .trim()
     .toUpperCase();
-  switch (s) {
-    case 'PAID':
-      return '#059669'; // green
-    case 'OVERDUE':
-      return '#dc2626'; // red
-    case 'PARTIALLY_PAID':
-      return '#d97706'; // amber
-    case 'CANCELLED':
-      return '#6b7280'; // grey
-    case 'DRAFT':
-      return '#6b7280'; // grey
-    case 'ISSUED':
-    default:
-      return '#111827'; // default dark
-  }
+  return INVOICE_STATUS_BADGES[normalised] ?? INVOICE_STATUS_BADGES.DRAFT;
+}
+
+export function invoiceStatusColor(status: string | null | undefined): string {
+  return invoiceStatusBadge(status).text;
 }
 
 /* ============================================================

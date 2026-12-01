@@ -1,21 +1,58 @@
-import PDFDocument from 'pdfkit';
+import Decimal from 'decimal.js';
 import {
   formatCurrency,
   formatDate,
-  formatInvoiceStatus,
-  invoiceStatusColor,
+  invoiceStatusBadge,
   managerFullName,
   tenantFullName,
 } from '../utils/format';
 
 const COLORS = {
-  primary: '#111827',
-  muted: '#6b7280',
-  line: '#e5e7eb',
-  bg: '#f9fafb',
-  white: '#ffffff',
-  accent: '#2563eb',
+  ink: '#0f172a',
+  slate: '#1e293b',
+  muted: '#64748b',
+  secondary: '#475569',
+  border: '#e2e8f0',
+  strongBorder: '#cbd5e1',
+  panel: '#f8fafc',
+  tableHeader: '#f1f5f9',
+  tableLabel: '#334155',
 };
+
+type TextStyle = {
+  size: number;
+  color: string;
+  bold?: boolean;
+  lineGap?: number;
+  characterSpacing?: number;
+};
+
+const TEXT = {
+  issuer: { size: 20, color: COLORS.ink, bold: true },
+  invoiceNumber: { size: 14, color: COLORS.ink, bold: true },
+  contact: { size: 9.5, color: COLORS.muted, lineGap: 2.5 },
+  cardTitle: {
+    size: 8.5,
+    color: COLORS.muted,
+    bold: true,
+    characterSpacing: 0.35,
+  },
+  detail: { size: 9.75, color: COLORS.ink, lineGap: 3 },
+  detailBold: { size: 9.75, color: COLORS.ink, lineGap: 3, bold: true },
+  reference: { size: 7.75, color: COLORS.ink },
+  tableLabel: {
+    size: 8.5,
+    color: COLORS.tableLabel,
+    bold: true,
+    characterSpacing: 0.3,
+  },
+  item: { size: 9.5, color: COLORS.slate, lineGap: 2.5 },
+  itemBold: { size: 9.5, color: COLORS.slate, lineGap: 2.5, bold: true },
+  note: { size: 9.25, color: COLORS.secondary, lineGap: 2.75 },
+  sectionTitle: { size: 9.25, color: COLORS.ink, bold: true },
+  balance: { size: 11, color: COLORS.slate, bold: true },
+  footer: { size: 8.5, color: COLORS.muted },
+} satisfies Record<string, TextStyle>;
 
 export interface InvoicePdfData {
   manager: {
@@ -78,386 +115,497 @@ export function buildInvoicePdf(
   doc: PDFKit.PDFDocument,
   data: InvoicePdfData,
 ): void {
-  const currency = data.property.currency ?? '--';
-  const left = doc.page.margins.left;
-  const right = doc.page.width - doc.page.margins.right;
-  const contentWidth = right - left;
+  const { invoice, manager, property } = data;
+  const money = (value: string) =>
+    formatCurrency(value, property.currency ?? '--');
+  const date = (value: Parameters<typeof formatDate>[0]) =>
+    formatDate(value, 'en-US');
+  const left = doc.page.margins.left + 2;
+  const right = doc.page.width - doc.page.margins.right - 2;
+  const width = right - left;
+  const pageTop = doc.page.margins.top;
+  const pageBottom = doc.page.height - doc.page.margins.bottom - 6;
+  doc.info.Title = `Rental Invoice - ${invoice.invoiceNumber}`;
 
-  const managerName =
-    data.manager.organization?.trim() || managerFullName(data.manager);
-  const tenantName = tenantFullName(data.tenant);
+  const useStyle = (style: TextStyle) =>
+    doc
+      .font(style.bold ? 'Helvetica-Bold' : 'Helvetica')
+      .fontSize(style.size)
+      .fillColor(style.color);
 
-  let y = doc.page.margins.top;
+  const measure = (value: string, textWidth: number, style: TextStyle) =>
+    useStyle(style).heightOfString(value, {
+      width: textWidth,
+      lineGap: style.lineGap,
+      characterSpacing: style.characterSpacing,
+    });
 
-  /* ============================================================
-   * 1. HEADER
-   *    Left  : invoice number
-   *    Right : issuer (manager) name + address + phone | email
-   * ============================================================ */
+  const drawText = (
+    value: string,
+    x: number,
+    y: number,
+    textWidth: number,
+    style: TextStyle,
+    align: 'left' | 'center' | 'right' = 'left',
+  ) => {
+    useStyle(style).text(value, x, y, {
+      width: textWidth,
+      lineGap: style.lineGap,
+      characterSpacing: style.characterSpacing,
+      align,
+    });
+    return doc.y;
+  };
 
-  doc.font('Helvetica-Bold').fontSize(16).fillColor(COLORS.primary);
-  doc.text(data.invoice.invoiceNumber, left, y);
+  const rule = (
+    x1: number,
+    x2: number,
+    y: number,
+    color: string = COLORS.border,
+    thickness = 0.65,
+  ) =>
+    doc
+      .lineWidth(thickness)
+      .strokeColor(color)
+      .moveTo(x1, y)
+      .lineTo(x2, y)
+      .stroke();
 
-  doc.font('Helvetica-Bold').fontSize(11).fillColor(COLORS.primary);
-  doc.text(managerName, left, y, {
-    width: contentWidth,
-    align: 'right',
-  });
+  const panel = (x: number, y: number, panelWidth: number, height: number) =>
+    doc
+      .lineWidth(0.75)
+      .roundedRect(x, y, panelWidth, height, 4)
+      .fillAndStroke(COLORS.panel, COLORS.border);
 
-  doc.font('Helvetica').fontSize(8.5).fillColor(COLORS.muted);
-  doc.text(data.manager.address, left, y + 16, {
-    width: contentWidth,
-    align: 'right',
-  });
-  doc.text(
-    `Phone: ${data.manager.phone}  |  Email: ${data.manager.email}`,
-    left,
-    y + 28,
-    { width: contentWidth, align: 'right' },
+  let y = pageTop + 20;
+  const ensureRoom = (height: number) => {
+    if (y + height > pageBottom && y > pageTop) {
+      doc.addPage();
+      y = pageTop;
+    }
+  };
+
+  const invoiceColumnWidth = 150;
+  const issuerWidth = width - invoiceColumnWidth - 8;
+  const status = invoice.status.trim().toUpperCase();
+  const badge = invoiceStatusBadge(status);
+  const badgeLabel = `STATUS: ${status.replaceAll('_', ' ')}`;
+  const badgeStyle = {
+    size: 9,
+    color: badge.text,
+    bold: true,
+    characterSpacing: 0.3,
+  };
+  const badgeWidth =
+    useStyle(badgeStyle).widthOfString(badgeLabel, {
+      characterSpacing: badgeStyle.characterSpacing,
+    }) + 20;
+  doc
+    .lineWidth(0.75)
+    .roundedRect(right - badgeWidth, y, badgeWidth, 17, 3)
+    .fillAndStroke(badge.background, badge.border);
+  drawText(
+    badgeLabel,
+    right - badgeWidth,
+    y + 3,
+    badgeWidth,
+    badgeStyle,
+    'center',
+  );
+  const invoiceEnd = drawText(
+    invoice.invoiceNumber,
+    right - invoiceColumnWidth,
+    y + 23,
+    invoiceColumnWidth,
+    TEXT.invoiceNumber,
+    'right',
   );
 
-  y += 52;
-
-  doc
-    .strokeColor(COLORS.line)
-    .lineWidth(0.7)
-    .moveTo(left, y)
-    .lineTo(right, y)
-    .stroke();
-
-  y += 18;
-
-  /* ============================================================
-   * 2. ISSUED TO (TENANT)
-   * ============================================================ */
-
-  doc
-    .font('Helvetica-Bold')
-    .fontSize(9)
-    .fillColor(COLORS.muted)
-    .text('ISSUED TO (TENANT)', left, y);
-
-  y += 16;
-
-  doc
-    .font('Helvetica-Bold')
-    .fontSize(12)
-    .fillColor(COLORS.primary)
-    .text(tenantName, left, y);
-
-  y += 18;
+  const issuerName = manager.organization?.trim() || managerFullName(manager);
+  let issuerEnd = drawText(issuerName, left, y, issuerWidth, TEXT.issuer) + 6;
+  issuerEnd = drawText(
+    manager.address,
+    left,
+    issuerEnd,
+    issuerWidth,
+    TEXT.contact,
+  );
+  issuerEnd = drawText(
+    `Phone: ${manager.phone} | Email: ${manager.email}`,
+    left,
+    issuerEnd,
+    issuerWidth,
+    TEXT.contact,
+  );
+  y = Math.max(issuerEnd, invoiceEnd) + 17;
+  rule(left, right, y);
+  y += 20;
 
   const propertyAddress = [
-    data.property.addressLine1,
-    data.property.addressLine2,
-    data.property.city,
-    data.property.state,
-    data.property.postalCode,
+    property.addressLine1,
+    property.addressLine2,
+    property.city,
+    property.state,
+    property.postalCode,
   ]
     .filter(Boolean)
     .join(', ');
-
-  doc.font('Helvetica').fontSize(9).fillColor(COLORS.primary);
-  doc.text(
-    `Unit / Property Details: ${data.property.name} — ${data.tenancy.propertyUnit}`,
-    left,
-    y,
-  );
-  doc.text(`Address: ${propertyAddress}`, left, y + 14, {
-    width: contentWidth,
-  });
-
-  y += 42;
-
-  /* ============================================================
-   * 3. INVOICE DETAILS
-   * ============================================================ */
-
-  doc
-    .font('Helvetica-Bold')
-    .fontSize(9)
-    .fillColor(COLORS.muted)
-    .text('INVOICE DETAILS', left, y);
-
-  y += 16;
-
-  const detailRows: Array<[string, string]> = [
-    ['Invoice Date', formatDate(data.invoice.issueDate)],
-    ['Due Date', formatDate(data.invoice.dueDate)],
-    ['Reference ID', data.invoice.id],
-    ['Status', formatInvoiceStatus(data.invoice.status)],
+  const tenantLines = [
+    { value: tenantFullName(data.tenant), style: TEXT.detailBold },
+    {
+      value: `Unit / Property Details: ${property.name} — ${data.tenancy.propertyUnit}`,
+      style: TEXT.detail,
+    },
+    { value: `Address: ${propertyAddress}`, style: TEXT.detail },
   ];
-
-  const detailColWidth = contentWidth / 2;
-  detailRows.forEach((row, idx) => {
-    const col = idx % 2;
-    const rowIdx = Math.floor(idx / 2);
-    const x = left + col * detailColWidth;
-    const rowY = y + rowIdx * 16;
-
-    doc.font('Helvetica').fontSize(9).fillColor(COLORS.muted);
-    doc.text(`${row[0]}:`, x, rowY, { width: 90 });
-
-    const isStatus = row[0] === 'Status';
-    doc
-      .font('Helvetica-Bold')
-      .fillColor(
-        isStatus ? invoiceStatusColor(data.invoice.status) : COLORS.primary,
-      );
-
-    doc.text(row[1], x + 90, rowY, {
-      width: detailColWidth - 96,
-    });
+  const detailRows = [
+    {
+      label: 'Invoice Date: ',
+      value: date(invoice.issueDate),
+      style: TEXT.detail,
+    },
+    { label: 'Due Date: ', value: date(invoice.dueDate), style: TEXT.detail },
+    { label: 'Reference ID: ', value: invoice.id, style: TEXT.reference },
+  ];
+  const cardGap = 15;
+  const cardWidth = (width - cardGap) / 2;
+  const cardPadding = 12;
+  const cardTextWidth = cardWidth - 2 * cardPadding;
+  const cardBodyOffset = 27;
+  const detailsX = right - cardWidth;
+  const details = detailRows.map((row) => {
+    const labelWidth = useStyle(TEXT.detailBold).widthOfString(row.label);
+    return {
+      ...row,
+      labelWidth,
+      height: Math.max(
+        measure(row.label, cardTextWidth, TEXT.detailBold),
+        measure(row.value, cardTextWidth - labelWidth, row.style) +
+          TEXT.detail.size -
+          row.style.size,
+      ),
+    };
   });
+  const tenantHeight = tenantLines.reduce(
+    (height, line) => height + measure(line.value, cardTextWidth, line.style),
+    0,
+  );
+  const detailsHeight = details.reduce((height, row) => height + row.height, 0);
+  const cardHeight = Math.max(
+    82,
+    cardBodyOffset + Math.max(tenantHeight, detailsHeight) + cardPadding,
+  );
+  ensureRoom(cardHeight);
+  panel(left, y, cardWidth, cardHeight);
+  panel(detailsX, y, cardWidth, cardHeight);
 
-  y += 40;
-
-  /* ============================================================
-   * 4. ITEMS TABLE
-   * ============================================================ */
-
-  const colDescX = left + 8;
-  const colDescW = contentWidth - 260;
-  const colQtyX = left + contentWidth - 240;
-  const colQtyW = 50;
-  const colUnitX = left + contentWidth - 185;
-  const colUnitW = 85;
-  const colTotalX = left + contentWidth - 95;
-  const colTotalW = 87;
-
-  doc.rect(left, y, contentWidth, 24).fill(COLORS.primary);
-  doc.fillColor(COLORS.white).font('Helvetica-Bold').fontSize(9);
-  doc.text('DESCRIPTION', colDescX, y + 8, { width: colDescW });
-  doc.text('QTY', colQtyX, y + 8, {
-    width: colQtyW,
-    align: 'right',
-  });
-  doc.text('UNIT PRICE', colUnitX, y + 8, {
-    width: colUnitW,
-    align: 'right',
-  });
-  doc.text('TOTAL AMOUNT', colTotalX, y + 8, {
-    width: colTotalW,
-    align: 'right',
-  });
-
-  y += 24;
-  const tableTop = y;
-
-  for (const item of data.items) {
-    doc.font('Helvetica').fontSize(9).fillColor(COLORS.primary);
-    const descHeight = doc.heightOfString(item.description, {
-      width: colDescW,
-    });
-    const rowH = Math.max(20, descHeight + 8);
-
-    doc.text(item.description, colDescX, y + 6, {
-      width: colDescW,
-    });
-    doc.text(String(item.quantity), colQtyX, y + 6, {
-      width: colQtyW,
-      align: 'right',
-    });
-    doc.text(formatCurrency(item.unitAmount, currency), colUnitX, y + 6, {
-      width: colUnitW,
-      align: 'right',
-    });
-    doc.text(formatCurrency(item.totalAmount, currency), colTotalX, y + 6, {
-      width: colTotalW,
-      align: 'right',
-    });
-
-    y += rowH;
-    doc
-      .strokeColor(COLORS.line)
-      .lineWidth(0.5)
-      .moveTo(left, y)
-      .lineTo(right, y)
-      .stroke();
+  drawText(
+    'ISSUED TO (TENANT)',
+    left + cardPadding,
+    y + 10,
+    cardTextWidth,
+    TEXT.cardTitle,
+  );
+  let cardY = y + cardBodyOffset;
+  for (const line of tenantLines) {
+    cardY = drawText(
+      line.value,
+      left + cardPadding,
+      cardY,
+      cardTextWidth,
+      line.style,
+    );
   }
 
-  // Outline around the entire items table
-  doc
-    .strokeColor(COLORS.line)
-    .lineWidth(0.7)
-    .rect(left, tableTop - 24, contentWidth, y - (tableTop - 24))
-    .stroke();
-
-  y += 22;
-
-  /* ============================================================
-   * 5. PAYMENT INSTRUCTIONS & NOTES
-   * ============================================================ */
-
-  doc
-    .font('Helvetica-Bold')
-    .fontSize(10)
-    .fillColor(COLORS.primary)
-    .text('Payment Instructions & Notes', left, y);
-
-  y += 15;
-
-  const instructions =
-    data.invoice.notes ??
-    'Please make payments directly to the designated property management account.';
-
-  doc
-    .font('Helvetica')
-    .fontSize(9)
-    .fillColor(COLORS.muted)
-    .text(instructions, left, y, { width: contentWidth });
-
-  y = doc.y + 4;
-
-  doc
-    .font('Helvetica')
-    .fontSize(9)
-    .fillColor(COLORS.muted)
-    .text(`- Reference: ${data.invoice.invoiceNumber}`, left, y, {
-      width: contentWidth,
-    });
-
-  y = doc.y + 18;
-
-  /* ============================================================
-   * 6. SUMMARY PANEL (right-aligned)
-   * ============================================================ */
-
-  const rentItem = data.items.find(
-    (i) => i.description.toLowerCase() === 'monthly rent',
+  drawText(
+    'INVOICE DETAILS',
+    detailsX + cardPadding,
+    y + 10,
+    cardTextWidth,
+    TEXT.cardTitle,
   );
-  const bfItem = data.items.find(
-    (i) => i.description.toLowerCase() === 'balance brought forward',
-  );
-  const serviceItems = data.items.filter((i) => i !== rentItem && i !== bfItem);
+  cardY = y + cardBodyOffset;
+  for (const row of details) {
+    const x = detailsX + cardPadding;
+    useStyle(TEXT.detailBold).text(row.label, x, cardY, { lineBreak: false });
+    drawText(
+      row.value,
+      x + row.labelWidth,
+      cardY + TEXT.detail.size - row.style.size,
+      cardTextWidth - row.labelWidth,
+      row.style,
+    );
+    cardY += row.height;
+  }
+  y += cardHeight + 22;
 
-  const rentTotal = rentItem ? rentItem.totalAmount : '0.00';
-  const bfTotal = bfItem ? bfItem.totalAmount : '0.00';
-  const serviceTotal = serviceItems
-    .reduce((sum, i) => sum + Number(i.totalAmount || 0), 0)
-    .toFixed(2);
+  const columnDefinitions = [
+    { label: 'DESCRIPTION', fraction: 0.51, align: 'left' },
+    { label: 'QTY', fraction: 0.13, align: 'center' },
+    { label: 'UNIT PRICE', fraction: 0.185, align: 'right' },
+    { label: 'TOTAL AMOUNT', fraction: 0.175, align: 'right' },
+  ] as const;
+  const cellPadding = 9;
+  let columnX = left;
+  const columns = columnDefinitions.map((column) => {
+    const columnWidth = width * column.fraction;
+    const x = columnX + cellPadding;
+    columnX += columnWidth;
+    return { ...column, x, width: columnWidth - 2 * cellPadding };
+  });
 
-  const summaryX = right - 260;
-  const summaryW = 260;
-  const rowH = 15;
+  const tableHeaderHeight = 26;
+  const minimumRowHeight = 30;
+  const drawTableHeader = () => {
+    doc.rect(left, y, width, tableHeaderHeight).fill(COLORS.tableHeader);
+    for (const column of columns) {
+      const extraWidth = column.align === 'right' ? cellPadding : 0;
+      drawText(
+        column.label,
+        column.x - extraWidth,
+        y + 7,
+        column.width + extraWidth,
+        TEXT.tableLabel,
+        column.align,
+      );
+    }
+    y += tableHeaderHeight;
+    rule(left, right, y, COLORS.strongBorder, 1);
+  };
 
-  const summaryRows: Array<{
-    label: string;
-    value: string;
-    bold?: boolean;
-    divider?: boolean;
-  }> = [
-    { label: 'Rent', value: formatCurrency(rentTotal, currency) },
-    {
-      label: 'Service Charges',
-      value: formatCurrency(serviceTotal, currency),
-    },
+  ensureRoom(tableHeaderHeight + (data.items.length ? minimumRowHeight : 0));
+  drawTableHeader();
+  for (const item of data.items) {
+    const values = [
+      item.description,
+      String(item.quantity),
+      money(item.unitAmount),
+      money(item.totalAmount),
+    ];
+    const cells = columns.map((column, index) => ({
+      ...column,
+      value: values[index],
+      style: index === 0 ? TEXT.itemBold : TEXT.item,
+    }));
+    const rowHeight = Math.max(
+      minimumRowHeight,
+      ...cells.map((cell) => measure(cell.value, cell.width, cell.style) + 16),
+    );
+    if (y + rowHeight > pageBottom && y > pageTop + tableHeaderHeight) {
+      doc.addPage();
+      y = pageTop;
+      drawTableHeader();
+    }
+
+    const drawCell = (cell: (typeof cells)[number]) =>
+      drawText(cell.value, cell.x, y + 8, cell.width, cell.style, cell.align);
+
+    if (y + rowHeight <= pageBottom) {
+      cells.forEach(drawCell);
+      y += rowHeight;
+    } else {
+      // A description taller than a page flows after its quantities and prices.
+      cells.slice(1).forEach(drawCell);
+      const continueTable = () => {
+        y = pageTop;
+        drawTableHeader();
+        useStyle(TEXT.itemBold);
+        doc.y = y + 8;
+      };
+      doc.on('pageAdded', continueTable);
+      try {
+        y = drawCell(cells[0]) + 8;
+      } finally {
+        doc.off('pageAdded', continueTable);
+      }
+    }
+    rule(left, right, y);
+  }
+  y += 19;
+
+  const totals = {
+    rent: new Decimal(0),
+    charges: new Decimal(0),
+    broughtForward: new Decimal(0),
+  };
+  for (const item of data.items) {
+    const description = item.description.trim().toLowerCase();
+    if (description === 'monthly rent') {
+      totals.rent = totals.rent.plus(item.totalAmount);
+    } else if (description === 'balance brought forward') {
+      totals.broughtForward = totals.broughtForward.plus(item.totalAmount);
+    } else {
+      totals.charges = totals.charges.plus(item.totalAmount);
+    }
+  }
+  const summaryRows = [
+    { label: 'Rent', amount: totals.rent.toFixed(2) },
+    { label: 'Service Charges', amount: totals.charges.toFixed(2) },
     {
       label: 'Balance Brought Forward',
-      value: formatCurrency(bfTotal, currency),
+      amount: totals.broughtForward.toFixed(2),
     },
     {
       label: 'Subtotal',
-      value: formatCurrency(data.invoice.subtotal, currency),
+      amount: invoice.subtotal,
+      style: TEXT.sectionTitle,
+      divider: true,
     },
     {
       label: 'Total Amount',
-      value: formatCurrency(data.invoice.totalAmount, currency),
+      amount: invoice.totalAmount,
+      style: TEXT.sectionTitle,
     },
-    {
-      label: 'Amount Paid',
-      value: formatCurrency(data.invoice.amountPaid, currency),
-    },
-    {
-      label: 'Prepayment Brought Forward',
-      value: formatCurrency(data.invoice.prepaymentCredit ?? '0.00', currency),
-    },
-    { divider: true, label: '', value: '' },
-    {
-      label: 'Balance Due',
-      value: formatCurrency(data.invoice.balanceDue, currency),
-      bold: true,
-    },
+    { label: 'Amount Paid', amount: invoice.amountPaid },
   ];
-
-  const summaryHeight = summaryRows.length * rowH + 16;
-
-  doc
-    .roundedRect(summaryX, y, summaryW, summaryHeight, 4)
-    .fillAndStroke(COLORS.bg, COLORS.line);
-
-  let sy = y + 8;
-  for (const row of summaryRows) {
-    if (row.divider) {
-      doc
-        .strokeColor(COLORS.line)
-        .lineWidth(0.5)
-        .moveTo(summaryX + 10, sy + 2)
-        .lineTo(summaryX + summaryW - 10, sy + 2)
-        .stroke();
-      sy += rowH;
-      continue;
-    }
-
-    doc
-      .font(row.bold ? 'Helvetica-Bold' : 'Helvetica')
-      .fontSize(row.bold ? 10 : 9)
-      .fillColor(row.bold ? COLORS.primary : COLORS.muted);
-
-    doc.text(row.label, summaryX + 12, sy, {
-      width: summaryW - 130,
+  if (
+    invoice.prepaymentCredit &&
+    !new Decimal(invoice.prepaymentCredit).isZero()
+  ) {
+    summaryRows.push({
+      label: 'Prepayment Brought Forward',
+      amount: invoice.prepaymentCredit,
     });
-    doc.fillColor(COLORS.primary).text(row.value, summaryX + 130, sy, {
-      width: summaryW - 142,
-      align: 'right',
-    });
-
-    sy += rowH;
   }
+  summaryRows.push({
+    label: 'Balance Due',
+    amount: invoice.balanceDue,
+    style: TEXT.balance,
+    divider: true,
+  });
 
-  y += summaryHeight + 24;
-
-  /* ============================================================
-   * 7. PAYMENTS RECEIVED (optional)
-   * ============================================================ */
-
-  if (data.payments.length > 0) {
-    doc
-      .font('Helvetica-Bold')
-      .fontSize(10)
-      .fillColor(COLORS.primary)
-      .text('Payments Received', left, y);
-    y += 16;
-
-    doc.font('Helvetica').fontSize(9).fillColor(COLORS.muted);
-    for (const p of data.payments) {
-      const line = [
-        formatDate(p.paymentDate),
-        p.kind === 'PREPAYMENT' ? 'Prepayment' : p.paymentMethod,
-        formatCurrency(p.amount, currency),
-        p.referenceNumber ?? '',
-      ]
-        .filter(Boolean)
-        .join('  ·  ');
-      doc.text(line, left, y, { width: contentWidth });
-      y += 13;
-    }
-
-    y += 10;
-  }
-
-  /* ============================================================
-   * 8. FOOTER
-   * ============================================================ */
-
-  doc
-    .font('Helvetica')
-    .fontSize(8)
-    .fillColor(COLORS.muted)
-    .text(
-      `Generated on ${formatDate(new Date())}  ·  ${managerName}`,
-      left,
-      doc.page.height - doc.page.margins.bottom - 12,
-      { width: contentWidth, align: 'center' },
+  const summaryWidth = width * 0.448;
+  const summaryX = right - summaryWidth;
+  const summaryPadding = 13;
+  const summaryTextWidth = summaryWidth - 2 * summaryPadding;
+  const summary = summaryRows.map((row) => {
+    const label = `${row.label}:`;
+    const amount = money(row.amount);
+    const style = row.style ?? TEXT.note;
+    const amountWidth = Math.min(
+      summaryTextWidth * 0.5,
+      useStyle(style).widthOfString(amount) + 1,
     );
+    const labelWidth = summaryTextWidth - amountWidth - 5;
+    const height = Math.max(
+      17.25,
+      measure(label, labelWidth, style) + 3,
+      measure(amount, amountWidth, style) + 3,
+    );
+    return { ...row, label, amount, style, height, amountWidth, labelWidth };
+  });
+  const summaryHeight = summary.reduce(
+    (height, row) => height + row.height + (row.divider ? 6 : 0),
+    2 * summaryPadding,
+  );
+
+  const notesTitle = 'Payment Instructions & Notes';
+  const instructions =
+    invoice.notes?.trim() ||
+    'Please make payments directly to the designated property management account.';
+  const notes = `${instructions}\n• Reference: ${invoice.invoiceNumber}`;
+  const notesWidth = summaryX - left - 19;
+  const notesPadding = 11;
+  const notesTextWidth = notesWidth - 2 * notesPadding;
+  const notesHeight =
+    2 * notesPadding + 13 + measure(notes, notesTextWidth, TEXT.note);
+  const notesFitOnPage = notesHeight <= pageBottom - pageTop;
+  ensureRoom(
+    notesFitOnPage ? Math.max(notesHeight, summaryHeight) : summaryHeight,
+  );
+
+  panel(summaryX, y, summaryWidth, summaryHeight);
+  const summaryLeft = summaryX + summaryPadding;
+  const summaryRight = right - summaryPadding;
+  let summaryY = y + summaryPadding;
+  for (const row of summary) {
+    if (row.divider) {
+      rule(
+        summaryLeft,
+        summaryRight,
+        summaryY + 2,
+        row.style === TEXT.balance ? COLORS.strongBorder : COLORS.border,
+      );
+      summaryY += 6;
+    }
+    drawText(row.label, summaryLeft, summaryY, row.labelWidth, row.style);
+    drawText(
+      row.amount,
+      summaryRight - row.amountWidth,
+      summaryY,
+      row.amountWidth,
+      row.style,
+      'right',
+    );
+    summaryY += row.height;
+  }
+
+  if (notesFitOnPage) {
+    doc
+      .save()
+      .lineWidth(0.75)
+      .dash(2, { space: 1.5 })
+      .roundedRect(left, y, notesWidth, notesHeight, 4)
+      .stroke(COLORS.strongBorder)
+      .restore();
+  }
+  drawText(
+    notesTitle,
+    left + notesPadding,
+    y + notesPadding,
+    notesTextWidth,
+    TEXT.sectionTitle,
+  );
+  const notesEnd = drawText(
+    notes,
+    left + notesPadding,
+    y + notesPadding + 13,
+    notesTextWidth,
+    TEXT.note,
+  );
+  y =
+    (notesFitOnPage ? y + Math.max(notesHeight, summaryHeight) : notesEnd) + 19;
+
+  let showPaymentHeading = true;
+  for (const payment of data.payments) {
+    const line = [
+      date(payment.paymentDate),
+      payment.kind === 'PREPAYMENT' ? 'Prepayment' : payment.paymentMethod,
+      money(payment.amount),
+      payment.referenceNumber,
+    ]
+      .filter(Boolean)
+      .join('  ·  ');
+    const paymentHeight = measure(line, width, TEXT.note);
+    const page = doc.page;
+    ensureRoom(paymentHeight + (showPaymentHeading ? 16 : 0));
+    if (showPaymentHeading || doc.page !== page) {
+      drawText('Payments Received', left, y, width, TEXT.sectionTitle);
+      y += 16;
+      showPaymentHeading = false;
+    }
+    y = drawText(line, left, y, width, TEXT.note) + 2;
+  }
+
+  const { start, count } = doc.bufferedPageRange();
+  for (let index = 0; index < count; index++) {
+    doc.switchToPage(start + index);
+    doc
+      .lineWidth(0.65)
+      .rect(0.4, 18, doc.page.width - 0.8, doc.page.height - 36)
+      .stroke('#e0e0e0');
+    const footerY = doc.page.height - 45;
+    rule(left, right, footerY);
+    useStyle(TEXT.footer);
+    const pageLabel = `Page ${index + 1} of ${count}`;
+    doc.text(
+      `Rental Invoice — Ref: ${invoice.invoiceNumber}`,
+      left,
+      footerY + 10,
+      { lineBreak: false },
+    );
+    doc.text(pageLabel, right - doc.widthOfString(pageLabel), footerY + 10, {
+      lineBreak: false,
+    });
+  }
 }
