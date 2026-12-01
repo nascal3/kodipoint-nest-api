@@ -86,7 +86,7 @@ export function formatDate(
 }
 
 /**
- * e.g. "September 21, 2026, 12:00 UTC"
+ * e.g. "September 21, 2026"
  */
 export function formatDateTime(
   value: Date | string | TemporalDateLike | null | undefined,
@@ -95,20 +95,12 @@ export function formatDateTime(
   const date = toJsDate(value);
   if (Number.isNaN(date.getTime())) return '—';
 
-  const day = date.toLocaleDateString('en-GB', {
-    day: '2-digit',
+  return date.toLocaleDateString('en-US', {
+    day: 'numeric',
     month: 'long',
     year: 'numeric',
     timeZone: 'UTC',
   });
-  const time = date.toLocaleTimeString('en-GB', {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-    timeZone: 'UTC',
-  });
-
-  return `${day}, ${time} UTC`;
 }
 
 export function managerFullName(manager: {
