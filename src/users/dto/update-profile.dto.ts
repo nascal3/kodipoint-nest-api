@@ -1,5 +1,11 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsEmail, IsPhoneNumber, IsString, MinLength } from 'class-validator';
+import {
+  IsEmail,
+  IsOptional,
+  IsPhoneNumber,
+  IsString,
+  MinLength,
+} from 'class-validator';
 
 export class UpdateProfileDto {
   @ApiProperty({
@@ -56,13 +62,14 @@ export class UpdateProfileDto {
   billingEmail: string;
 
   @ApiProperty({
-    description:
-      'The billing phone number that will show on the invoice/receipt',
+    description: 'The billing phone number that will show on the invoice/receipt',
     example: '+254728762763',
     required: false,
   })
+  @IsString()
+  @IsOptional()
   @IsPhoneNumber()
-  billingPhone: string;
+  billingPhone?: string | null;
 
   @ApiProperty({
     description:

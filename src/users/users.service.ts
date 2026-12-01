@@ -91,7 +91,7 @@ export class UsersService {
     }
 
     if (dto.billingPhone !== undefined) {
-      updateData.billingPhone = dto.billingPhone.trim();
+      updateData.billingPhone = dto.billingPhone?.trim() ?? null;
     }
 
     if (dto.organization !== undefined) {
