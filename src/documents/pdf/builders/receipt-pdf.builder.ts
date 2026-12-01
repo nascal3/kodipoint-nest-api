@@ -22,6 +22,7 @@ export interface ReceiptPdfData {
   manager: {
     firstName: string;
     lastName: string;
+    organization?: string | null;
     email: string;
     phone: string;
     address: string;
@@ -85,7 +86,8 @@ export function buildReceiptPdf(
   const right = doc.page.width - doc.page.margins.right;
   const contentWidth = right - left;
 
-  const managerName = managerFullName(data.manager);
+  const managerName =
+    data.manager.organization?.trim() || managerFullName(data.manager);
   const tenantName = tenantFullName(data.tenant);
   const statusLabel = formatPaymentStatus(data.payment.status);
   const statusColor = paymentStatusColor(data.payment.status);
@@ -189,7 +191,11 @@ export function buildReceiptPdf(
     .join(', ');
 
   doc.font('Helvetica').fontSize(9).fillColor(COLORS.primary);
-  doc.text(`Unit / Property: ${data.tenancy.propertyUnit}`, left, y);
+  doc.text(
+    `Unit / Property: ${data.property.name} — ${data.tenancy.propertyUnit}`,
+    left,
+    y,
+  );
   doc.text(`Address: ${propertyAddress}`, left, y + 14, {
     width: contentWidth,
   });

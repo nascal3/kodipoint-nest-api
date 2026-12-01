@@ -113,9 +113,10 @@ export class DocumentsService {
         manager: {
           firstName: manager.firstName,
           lastName: manager.lastName,
-          email: manager.email,
-          phone: manager.phone,
-          address: manager.address,
+          organization: manager.organization,
+          email: manager.billingEmail ?? manager.email,
+          phone: manager.billingPhone ?? manager.phone,
+          address: manager.billingAddress ?? manager.address,
         },
         invoice: {
           id: invoice.id,
@@ -330,9 +331,10 @@ export class DocumentsService {
         manager: {
           firstName: manager.firstName,
           lastName: manager.lastName,
-          email: manager.email,
-          phone: manager.phone,
-          address: manager.address,
+          organization: manager.organization,
+          email: manager.billingEmail ?? manager.email,
+          phone: manager.billingPhone ?? manager.phone,
+          address: manager.billingAddress ?? manager.address,
         },
         receipt: {
           id: receipt.id,

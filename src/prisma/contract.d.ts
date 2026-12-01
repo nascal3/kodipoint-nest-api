@@ -34,7 +34,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'9053d2dbd9c69f975b565bb5156bda0711a3dc4a91f427b6165d3fef7c95f95e'>;
+  StorageHashBase<'8ddb9a3d12d9b63d6bd6803757b8c5c65bdcc64185c52f186d5561fd7543cadb'>;
 export type ExecutionHash =
   ExecutionHashBase<'8e9c983ff78a07252f8d86c07b2c152fd109aba234b96c8b51748afacf5a1756'>;
 export type ProfileHash =
@@ -446,6 +446,7 @@ export type FieldOutputTypes = {
       readonly role: CodecTypes['pg/text@1']['output'];
       readonly status: 'ACTIVE' | 'INACTIVE' | 'BANNED';
       readonly organization: CodecTypes['pg/text@1']['output'] | null;
+      readonly billingPhone: CodecTypes['pg/text@1']['output'] | null;
       readonly billingEmail: CodecTypes['pg/text@1']['output'] | null;
       readonly billingAddress: CodecTypes['pg/text@1']['output'] | null;
       readonly passwordUpdatedAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
@@ -660,6 +661,7 @@ export type FieldInputTypes = {
       readonly role: CodecTypes['pg/text@1']['input'];
       readonly status: 'ACTIVE' | 'INACTIVE' | 'BANNED';
       readonly organization: CodecTypes['pg/text@1']['input'] | null;
+      readonly billingPhone: CodecTypes['pg/text@1']['input'] | null;
       readonly billingEmail: CodecTypes['pg/text@1']['input'] | null;
       readonly billingAddress: CodecTypes['pg/text@1']['input'] | null;
       readonly passwordUpdatedAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
@@ -867,6 +869,7 @@ export type StorageColumnTypes = {
       readonly address: CodecTypes['pg/text@1']['output'];
       readonly billing_address: CodecTypes['pg/text@1']['output'] | null;
       readonly billing_email: CodecTypes['pg/text@1']['output'] | null;
+      readonly billing_phone: CodecTypes['pg/text@1']['output'] | null;
       readonly created_at: CodecTypes['pg/timestamptz-temporal@1']['output'];
       readonly email: CodecTypes['pg/text@1']['output'];
       readonly first_name: CodecTypes['pg/text@1']['output'];
@@ -1081,6 +1084,7 @@ export type StorageColumnInputTypes = {
       readonly address: CodecTypes['pg/text@1']['input'];
       readonly billing_address: CodecTypes['pg/text@1']['input'] | null;
       readonly billing_email: CodecTypes['pg/text@1']['input'] | null;
+      readonly billing_phone: CodecTypes['pg/text@1']['input'] | null;
       readonly created_at: CodecTypes['pg/timestamptz-temporal@1']['input'];
       readonly email: CodecTypes['pg/text@1']['input'];
       readonly first_name: CodecTypes['pg/text@1']['input'];
@@ -1109,6 +1113,7 @@ export namespace Models {
     role: CodecTypes['pg/text@1']['output'];
     status: 'ACTIVE' | 'INACTIVE' | 'BANNED';
     organization: CodecTypes['pg/text@1']['output'] | null;
+    billingPhone: CodecTypes['pg/text@1']['output'] | null;
     billingEmail: CodecTypes['pg/text@1']['output'] | null;
     billingAddress: CodecTypes['pg/text@1']['output'] | null;
     passwordUpdatedAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
@@ -3229,6 +3234,11 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/text@1';
                   readonly nullable: true;
                 };
+                readonly billing_phone: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
+                };
                 readonly billing_email: {
                   readonly nativeType: 'text';
                   readonly codecId: 'pg/text@1';
@@ -5150,6 +5160,10 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly billingPhone: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly billingEmail: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -5317,6 +5331,7 @@ type ContractBase = Omit<
                 readonly role: { readonly column: 'role' };
                 readonly status: { readonly column: 'status' };
                 readonly organization: { readonly column: 'organization' };
+                readonly billingPhone: { readonly column: 'billing_phone' };
                 readonly billingEmail: { readonly column: 'billing_email' };
                 readonly billingAddress: { readonly column: 'billing_address' };
                 readonly passwordUpdatedAt: { readonly column: 'password_updated_at' };

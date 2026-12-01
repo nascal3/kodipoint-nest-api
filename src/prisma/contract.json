@@ -3030,6 +3030,13 @@
                   "kind": "scalar"
                 }
               },
+              "billingPhone": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
               "createdAt": {
                 "nullable": false,
                 "type": {
@@ -3298,6 +3305,9 @@
                 },
                 "billingEmail": {
                   "column": "billing_email"
+                },
+                "billingPhone": {
+                  "column": "billing_phone"
                 },
                 "createdAt": {
                   "column": "created_at"
@@ -5571,6 +5581,11 @@
                   "nativeType": "text",
                   "nullable": true
                 },
+                "billing_phone": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": true
+                },
                 "created_at": {
                   "codecId": "pg/timestamptz-temporal@1",
                   "default": {
@@ -5753,7 +5768,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "9053d2dbd9c69f975b565bb5156bda0711a3dc4a91f427b6165d3fef7c95f95e"
+    "storageHash": "8ddb9a3d12d9b63d6bd6803757b8c5c65bdcc64185c52f186d5561fd7543cadb"
   },
   "execution": {
     "executionHash": "8e9c983ff78a07252f8d86c07b2c152fd109aba234b96c8b51748afacf5a1756",

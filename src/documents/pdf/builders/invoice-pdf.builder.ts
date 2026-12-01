@@ -21,6 +21,7 @@ export interface InvoicePdfData {
   manager: {
     firstName: string;
     lastName: string;
+    organization?: string | null;
     email: string;
     phone: string;
     address: string;
@@ -77,12 +78,13 @@ export function buildInvoicePdf(
   doc: PDFKit.PDFDocument,
   data: InvoicePdfData,
 ): void {
-  const currency = data.property.currency ?? 'KES';
+  const currency = data.property.currency ?? '--';
   const left = doc.page.margins.left;
   const right = doc.page.width - doc.page.margins.right;
   const contentWidth = right - left;
 
-  const managerName = managerFullName(data.manager);
+  const managerName =
+    data.manager.organization?.trim() || managerFullName(data.manager);
   const tenantName = tenantFullName(data.tenant);
 
   let y = doc.page.margins.top;
@@ -156,7 +158,11 @@ export function buildInvoicePdf(
     .join(', ');
 
   doc.font('Helvetica').fontSize(9).fillColor(COLORS.primary);
-  doc.text(`Unit / Property Details: ${data.tenancy.propertyUnit}`, left, y);
+  doc.text(
+    `Unit / Property Details: ${data.property.name} — ${data.tenancy.propertyUnit}`,
+    left,
+    y,
+  );
   doc.text(`Address: ${propertyAddress}`, left, y + 14, {
     width: contentWidth,
   });
