@@ -90,6 +90,10 @@ export class UsersService {
       updateData.billingEmail = dto.billingEmail.trim();
     }
 
+    if (dto.billingPhone !== undefined) {
+      updateData.billingPhone = dto.billingPhone.trim();
+    }
+
     if (dto.organization !== undefined) {
       updateData.organization = dto.organization.trim();
     }

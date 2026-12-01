@@ -56,6 +56,7 @@ export class AuthService {
       organization: `${dto.firstName.trim()} ${dto.lastName.trim()}`,
       billingAddress: dto.address?.trim(),
       billingEmail: email,
+      billingPhone: dto.phone.trim(),
       passwordUpdatedAt: Temporal.Now.instant(),
     });
 
@@ -212,6 +213,7 @@ export class AuthService {
       organization: `${firstName} ${lastName}`,
       billingAddress: '',
       billingEmail: email,
+      billingPhone: '',
       passwordUpdatedAt: Temporal.Now.instant(),
     });
 

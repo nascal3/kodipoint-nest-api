@@ -57,6 +57,15 @@ export class UpdateProfileDto {
 
   @ApiProperty({
     description:
+      'The billing phone number that will show on the invoice/receipt',
+    example: '+254728762763',
+    required: false,
+  })
+  @IsPhoneNumber()
+  billingPhone: string;
+
+  @ApiProperty({
+    description:
       'The organization/agency name that will show on the invoice/receipt',
     example: 'Kodipoint Agency',
     required: false,
