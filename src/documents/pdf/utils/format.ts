@@ -1,3 +1,36 @@
+import { Temporal } from '@js-temporal/polyfill';
+
+/*
+ * Prisma 8 returns Temporal values for date/time columns. They must
+ * never be coerced with `new Date(obj)` or arithmetic — convert them
+ * explicitly instead.
+ */
+type TemporalDateLike =
+  | Temporal.PlainDate
+  | Temporal.PlainDateTime
+  | Temporal.Instant
+  | Temporal.ZonedDateTime;
+
+function toJsDate(
+  value: Date | string | TemporalDateLike,
+): Date {
+  if (value instanceof Date) return value;
+  if (value instanceof Temporal.PlainDate) {
+    const [year, month, day] = value.toString().split('-').map(Number);
+    return new Date(year, month - 1, day);
+  }
+  if (value instanceof Temporal.PlainDateTime) {
+    return new Date(value.toString());
+  }
+  if (
+    value instanceof Temporal.Instant ||
+    value instanceof Temporal.ZonedDateTime
+  ) {
+    return new Date(value.epochMilliseconds);
+  }
+  return new Date(value);
+}
+
 const INVOICE_STATUS_LABELS: Record<string, string> = {
   DRAFT: 'Draft',
   ISSUED: 'Awaiting Payment',
@@ -40,9 +73,11 @@ export function formatAmount(
   });
 }
 
-export function formatDate(value: Date | string | null | undefined) {
+export function formatDate(
+  value: Date | string | TemporalDateLike | null | undefined,
+) {
   if (!value) return '—';
-  const date = value instanceof Date ? value : new Date(value);
+  const date = toJsDate(value);
   if (Number.isNaN(date.getTime())) return '—';
   return date.toLocaleDateString('en-GB', {
     day: '2-digit',
@@ -55,10 +90,10 @@ export function formatDate(value: Date | string | null | undefined) {
  * e.g. "September 21, 2026, 12:00 UTC"
  */
 export function formatDateTime(
-  value: Date | string | null | undefined,
+  value: Date | string | TemporalDateLike | null | undefined,
 ): string {
   if (!value) return '—';
-  const date = value instanceof Date ? value : new Date(value);
+  const date = toJsDate(value);
   if (Number.isNaN(date.getTime())) return '—';
 
   const day = date.toLocaleDateString('en-GB', {
