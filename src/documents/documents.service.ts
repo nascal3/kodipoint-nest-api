@@ -148,7 +148,7 @@ export class DocumentsService {
 
     return {
       buffer,
-      filename: `invoice-${invoice.invoiceNumber}.pdf`,
+      filename: `${invoice.invoiceNumber}.pdf`,
       contentType: 'application/pdf',
     };
   }
@@ -165,6 +165,7 @@ export class DocumentsService {
 
     const manager = await this.getManager(managerId);
     const doc = await this.generateInvoicePdf(managerId, invoiceId);
+    const filename = `invoice-${doc.filename}`;
 
     const recipient = dto.to ?? invoice.tenant?.email ?? null;
     if (!recipient) {
@@ -185,7 +186,7 @@ export class DocumentsService {
         dto.message ??
         `Dear ${invoice.tenant?.firstName ?? 'Tenant'}, please find attached invoice ${invoice.invoiceNumber}.`,
       attachment: {
-        filename: doc.filename,
+        filename,
         content: doc.buffer,
         contentType: doc.contentType,
       },
@@ -205,7 +206,7 @@ export class DocumentsService {
     return {
       message: 'Invoice email send to queue successfully',
       to: recipient,
-      filename: doc.filename,
+      filename,
     };
   }
 
@@ -365,7 +366,7 @@ export class DocumentsService {
 
     return {
       buffer,
-      filename: `receipt-${receipt.receiptNumber}.pdf`,
+      filename: `${receipt.receiptNumber}.pdf`,
       contentType: 'application/pdf',
     };
   }
@@ -382,6 +383,7 @@ export class DocumentsService {
 
     const manager = await this.getManager(managerId);
     const doc = await this.generateReceiptPdf(managerId, receiptId);
+    const filename = `receipt-${doc.filename}`;
 
     const recipient = dto.to ?? receipt.tenant?.email ?? null;
     if (!recipient) {
@@ -402,7 +404,7 @@ export class DocumentsService {
         dto.message ??
         `Dear ${receipt.tenant?.firstName ?? 'Tenant'}, please find attached your receipt ${receipt.receiptNumber}.`,
       attachment: {
-        filename: doc.filename,
+        filename,
         content: doc.buffer,
         contentType: doc.contentType,
       },
@@ -415,7 +417,7 @@ export class DocumentsService {
     return {
       message: 'Receipt email queued successfully',
       to: recipient,
-      filename: doc.filename,
+      filename,
     };
   }
 
