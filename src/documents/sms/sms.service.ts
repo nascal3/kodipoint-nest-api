@@ -11,7 +11,12 @@ export interface SmsSendResult {
   success: boolean;
   messageId?: string;
   error?: string;
+  retryable?: boolean;
 }
+
+// Africa's Talking per-recipient codes for temporary provider failures:
+// 500 InternalServerError, 501 GatewayError.
+const TRANSIENT_RECIPIENT_STATUS_CODES = new Set([500, 501]);
 
 @Injectable()
 export class SmsService {
@@ -58,6 +63,9 @@ export class SmsService {
         return {
           success: false,
           error: errorMessage,
+          retryable:
+            recipient !== undefined &&
+            TRANSIENT_RECIPIENT_STATUS_CODES.has(recipient.statusCode),
         };
       }
 

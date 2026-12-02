@@ -64,6 +64,35 @@ describe('SmsService', () => {
     expect(result).toEqual({
       success: false,
       error: 'SMS rejected by provider: UserInBlackList',
+      retryable: false,
+    });
+  });
+
+  it('marks a provider internal error as retryable', async () => {
+    send.mockResolvedValue({
+      SMSMessageData: {
+        Message: 'Sent to 0/1 Total Cost: 0',
+        Recipients: [
+          {
+            statusCode: 500,
+            number: '+254711000000',
+            status: 'InternalServerError',
+            cost: '0',
+            messageId: 'None',
+          },
+        ],
+      },
+    });
+
+    const result = await service.sendSms({
+      to: '+254711000000',
+      message: 'Hi',
+    });
+
+    expect(result).toEqual({
+      success: false,
+      error: 'SMS rejected by provider: InternalServerError',
+      retryable: true,
     });
   });
 
@@ -80,6 +109,7 @@ describe('SmsService', () => {
     expect(result).toEqual({
       success: false,
       error: 'SMS rejected by provider: InvalidSenderId',
+      retryable: false,
     });
   });
 });
