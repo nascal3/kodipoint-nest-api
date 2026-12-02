@@ -11,7 +11,15 @@ export interface SmsSendResult {
   success: boolean;
   messageId?: string;
   error?: string;
+  retryable?: boolean;
 }
+
+// Connection errors raised before the request reaches the provider.
+const NOT_SENT_ERROR_CODES = new Set([
+  'ECONNREFUSED',
+  'ENOTFOUND',
+  'EAI_AGAIN',
+]);
 
 @Injectable()
 export class SmsService {
@@ -58,6 +66,11 @@ export class SmsService {
         return {
           success: false,
           error: errorMessage,
+          // Recipient 5xx codes are explicit provider-side rejections, so
+          // the message was not accepted and is safe to resend.
+          ...(recipient && recipient.statusCode >= 500
+            ? { retryable: true }
+            : {}),
         };
       }
 
@@ -77,9 +90,46 @@ export class SmsService {
 
       return {
         success: false,
-        error: errorMessage,
+        error: this.isOutcomeUnknown(error)
+          ? `${errorMessage} (delivery outcome unknown; not retried to avoid a duplicate send)`
+          : errorMessage,
+        retryable: this.isRetryableError(error),
       };
     }
+  }
+
+  /*
+   * Africa's Talking has no idempotency key for SMS sends, so only retry
+   * failures where the provider definitely did not accept the message.
+   * Timeouts, connection resets and other 5xx responses may follow an
+   * accepted send and are dead-lettered for reconciliation instead.
+   */
+  private isRetryableError(error: unknown): boolean {
+    const status = (error as { response?: { status?: number } })?.response
+      ?.status;
+
+    if (typeof status === 'number') {
+      return status === 429 || status === 503;
+    }
+
+    const code = (error as { code?: string })?.code;
+
+    return code !== undefined && NOT_SENT_ERROR_CODES.has(code);
+  }
+
+  private isOutcomeUnknown(error: unknown): boolean {
+    if (this.isRetryableError(error)) {
+      return false;
+    }
+
+    const status = (error as { response?: { status?: number } })?.response
+      ?.status;
+
+    if (typeof status === 'number') {
+      return status >= 500;
+    }
+
+    return Boolean((error as { request?: unknown })?.request);
   }
 
   /*

@@ -1,12 +1,20 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { Ctx, RmqContext, Payload } from '@nestjs/microservices';
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import {
+  ClientProxy,
+  Ctx,
+  RmqContext,
+  Payload,
+} from '@nestjs/microservices';
 import { SmsService } from '@/documents/sms/sms.service';
 import { DeadLetterService } from './dead-letter.service';
+
+const MAX_SMS_ATTEMPTS = 3;
 
 interface SmsPayload {
   to: string;
   message: string;
   from?: string;
+  attempts?: number;
 }
 
 @Injectable()
@@ -16,6 +24,7 @@ export class SmsProcessor {
   constructor(
     private readonly smsService: SmsService,
     private readonly deadLetterService: DeadLetterService,
+    @Inject('RABBITMQ') private readonly client: ClientProxy,
   ) {}
 
   async sendSms(@Payload() data: SmsPayload, @Ctx() context: RmqContext) {
@@ -36,6 +45,29 @@ export class SmsProcessor {
 
       if (!result.success) {
         const errorMessage = result.error ?? 'SMS delivery failed';
+        const attempts = (data.attempts ?? 0) + 1;
+
+        if (result.retryable === true && attempts < MAX_SMS_ATTEMPTS) {
+          try {
+            await this.client
+              .emit('sms_queue', { ...data, attempts })
+              .toPromise();
+            this.logger.warn(
+              `SMS to ${data.to} retryable failure (attempt ${attempts}/${MAX_SMS_ATTEMPTS}): ${errorMessage}`,
+            );
+            this.ackMessage(channel, originalMsg, deliveryTag);
+          } catch (publishError) {
+            const publishMessage =
+              publishError instanceof Error
+                ? publishError.message
+                : String(publishError);
+            this.logger.error(
+              `Failed to requeue SMS to ${data.to}: ${publishMessage}`,
+            );
+            this.rejectMessage(channel, originalMsg, deliveryTag, true);
+          }
+          return;
+        }
 
         try {
           await this.deadLetterService.publishSmsDeadLetter(

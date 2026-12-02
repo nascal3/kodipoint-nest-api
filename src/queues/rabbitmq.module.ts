@@ -18,6 +18,7 @@ import { QueuesService } from './queues.service';
                 'amqp://localhost:5672',
             ],
             queue: 'kodipoint_queue',
+            persistent: true,
             queueOptions: {
               durable: true,
             },
