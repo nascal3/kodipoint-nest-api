@@ -47,7 +47,7 @@ export class SmsProcessor {
         const errorMessage = result.error ?? 'SMS delivery failed';
         const attempts = (data.attempts ?? 0) + 1;
 
-        if (result.retryable !== false && attempts < MAX_SMS_ATTEMPTS) {
+        if (result.retryable === true && attempts < MAX_SMS_ATTEMPTS) {
           try {
             await this.client
               .emit('sms_queue', { ...data, attempts })

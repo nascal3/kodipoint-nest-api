@@ -65,7 +65,9 @@ export class DeadLetterService implements OnModuleInit, OnModuleDestroy {
       failedAt: new Date().toISOString(),
     };
 
-    await this.channel.publish(DLX_EXCHANGE, type, message);
+    await this.channel.publish(DLX_EXCHANGE, type, message, {
+      persistent: true,
+    });
     this.logger.warn(`Dead-lettered ${type} message: ${error}`);
   }
 
