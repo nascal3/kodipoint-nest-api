@@ -47,7 +47,6 @@
     "class-validator": "^0.15.1",
     "decimal.js": "^10.6.0",
     "dotenv": "^17.4.2",
-    "nodemailer": "^10.0.10",
     "passport": "^0.7.0",
     "passport-google-oauth20": "^2.0.0",
     "passport-jwt": "^4.0.1",
