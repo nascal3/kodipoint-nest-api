@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
-import nodemailer, { Transporter } from 'nodemailer';
+import { ConfigService } from '@nestjs/config';
+import { MailerService } from '@nestjs-modules/mailer';
 import { Resend } from 'resend';
 
 export interface SendMailOptions {
@@ -33,33 +34,15 @@ export interface EmailSendResult {
 @Injectable()
 export class EmailService {
   private readonly logger = new Logger(EmailService.name);
-  private readonly transporter: Transporter;
   private readonly defaultFrom: string;
 
   private resend = new Resend(process.env.RESEND_KEY);
 
-  constructor() {
-    const host = process.env.SMTP_HOST;
-    const port = Number(process.env.SMTP_PORT ?? 587);
-    const secure = process.env.SMTP_SECURE === 'true';
-    const user = process.env.SMTP_USER;
-    const pass = process.env.SMTP_PASS;
-
-    if (!host) {
-      throw new Error('SMTP_HOST is not configured');
-    }
-
-    this.transporter = nodemailer.createTransport({
-      host,
-      port,
-      secure,
-      auth: user ? { user, pass } : undefined,
-      tls: {
-        rejectUnauthorized: false, // Disables strict certificate checking for testing
-      }
-    });
-
-    this.defaultFrom = process.env.MAIL_FROM ?? '';
+  constructor(
+    private readonly mailerService: MailerService,
+    private readonly configService: ConfigService,
+  ) {
+    this.defaultFrom = this.configService.get<string>('MAIL_FROM') ?? '';
   }
 
   private resolveFrom(from?: string): string {
@@ -70,9 +53,10 @@ export class EmailService {
     return sender;
   }
 
+  // **** Send email using "@nestjs-modules/mailer" package   ****
   async sendWithAttachment(options: SendMailOptions): Promise<EmailSendResult> {
     try {
-      const result = await this.transporter.sendMail({
+      const result = await this.mailerService.sendMail({
         from: this.resolveFrom(options.from),
         to: options.to,
         subject: options.subject,
@@ -104,13 +88,14 @@ export class EmailService {
       return {
         success: false,
         error: errorMessage,
+        retryable: this.isRetryableSmtpError(error),
       };
     }
   }
 
   async send(options: SendEmailOptions): Promise<EmailSendResult> {
     try {
-      const result = await this.transporter.sendMail({
+      const result = await this.mailerService.sendMail({
         from: this.resolveFrom(options.from),
         to: options.to,
         subject: options.subject,
@@ -133,6 +118,7 @@ export class EmailService {
       return {
         success: false,
         error: errorMessage,
+        retryable: this.isRetryableSmtpError(error),
       };
     }
   }
@@ -198,10 +184,6 @@ export class EmailService {
         retryable: false,
       };
     }
-  }
-
-  private isRetryableResendError(statusCode: number | null): boolean {
-    return statusCode === null || statusCode === 429 || statusCode >= 500;
   }
 
   async sendEmailWithAttachment(
@@ -271,5 +253,16 @@ export class EmailService {
         error: errorMessage,
       };
     }
+  }
+
+  private isRetryableSmtpError(error: unknown): boolean {
+    const responseCode = (error as { responseCode?: number })?.responseCode;
+    // 5xx SMTP responses (auth failures, rejected recipients, etc.) are permanent;
+    // 4xx and transport-level errors (no response code) are worth retrying.
+    return typeof responseCode !== 'number' || responseCode < 500;
+  }
+
+  private isRetryableResendError(statusCode: number | null): boolean {
+    return statusCode === null || statusCode === 429 || statusCode >= 500;
   }
 }
