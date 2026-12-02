@@ -11,6 +11,7 @@ export interface SmsSendResult {
   success: boolean;
   messageId?: string;
   error?: string;
+  retryable?: boolean;
 }
 
 @Injectable()
@@ -48,6 +49,22 @@ export class SmsService {
         `Sent SMS to ${options.to} (messageId: ${result.SMSMessageData?.Message}, status: ${result.SMSMessageData?.Recipients?.[0]?.status})`,
       );
 
+      const recipient = result.SMSMessageData?.Recipients?.[0];
+      const statusCode = Number(recipient?.statusCode);
+
+      if (Number.isFinite(statusCode) && statusCode >= 400) {
+        const description = recipient?.status ?? `statusCode ${statusCode}`;
+        const errorMessage = `Africa's Talking rejected SMS to ${options.to}: ${description} (${statusCode})`;
+
+        this.logger.error(errorMessage);
+
+        return {
+          success: false,
+          error: errorMessage,
+          retryable: statusCode >= 500,
+        };
+      }
+
       return {
         success: true,
         messageId: result.SMSMessageData?.Message,
@@ -62,8 +79,22 @@ export class SmsService {
       return {
         success: false,
         error: errorMessage,
+        retryable: this.isRetryableError(error),
       };
     }
+  }
+
+  private isRetryableError(error: unknown): boolean {
+    const status = (error as { response?: { status?: number } })?.response
+      ?.status;
+
+    if (typeof status === 'number') {
+      return status === 429 || status >= 500;
+    }
+
+    // Requests that reached the provider but got no response (network
+    // failures, timeouts) are retryable; local validation errors are not.
+    return Boolean((error as { request?: unknown })?.request);
   }
 
   async sendDocumentNotification(
