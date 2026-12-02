@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import AfricasTalking, { SMS } from 'africastalking';
+import AfricasTalking, { SMS, SMSRecipient } from 'africastalking';
 
 export interface SendSmsOptions {
   to: string;
@@ -52,36 +52,41 @@ export class SmsService {
         from: options.from,
       });
 
-      this.logger.log(
-        `Sent SMS to ${options.to} (messageId: ${result.SMSMessageData?.Message}, status: ${result.SMSMessageData?.Recipients?.[0]?.status})`,
-      );
-
       const recipient = result.SMSMessageData?.Recipients?.[0];
-      const statusCode = Number(recipient?.statusCode);
 
-      if (Number.isFinite(statusCode) && statusCode >= 400) {
-        const description = recipient?.status ?? `statusCode ${statusCode}`;
-        const errorMessage = `Africa's Talking rejected SMS to ${options.to}: ${description} (${statusCode})`;
+      if (!recipient || !this.isAcceptedRecipient(recipient)) {
+        const reason =
+          recipient?.status ?? result.SMSMessageData?.Message ?? 'No recipient';
+        const errorMessage = `SMS rejected by provider: ${reason}`;
 
-        this.logger.error(errorMessage);
+        this.logger.error(
+          `Failed to send SMS to ${options.to}: ${errorMessage}`,
+        );
 
         return {
           success: false,
           error: errorMessage,
-          retryable: statusCode >= 500,
+          // Recipient 5xx codes are explicit provider-side rejections, so
+          // the message was not accepted and is safe to resend.
+          ...(recipient && recipient.statusCode >= 500
+            ? { retryable: true }
+            : {}),
         };
       }
 
+      this.logger.log(
+        `Sent SMS to ${options.to} (messageId: ${recipient.messageId}, status: ${recipient.status})`,
+      );
+
       return {
         success: true,
-        messageId: result.SMSMessageData?.Message,
+        messageId: recipient.messageId,
       };
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      const errorMessage =
+        error instanceof Error ? error.message : 'Unknown error';
 
-      this.logger.error(
-        `Failed to send SMS to ${options.to}: ${errorMessage}`,
-      );
+      this.logger.error(`Failed to send SMS to ${options.to}: ${errorMessage}`);
 
       return {
         success: false,
@@ -125,6 +130,14 @@ export class SmsService {
     }
 
     return Boolean((error as { request?: unknown })?.request);
+  }
+
+  /*
+   * Africa's Talking resolves HTTP 201 even when a recipient is rejected;
+   * status codes 100-102 (Processed, Sent, Queued) mean the message was accepted.
+   */
+  private isAcceptedRecipient(recipient: SMSRecipient): boolean {
+    return recipient.statusCode >= 100 && recipient.statusCode <= 102;
   }
 
   async sendDocumentNotification(

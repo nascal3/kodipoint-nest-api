@@ -44,9 +44,6 @@ import { RabbitMqModule } from '@/queues/rabbitmq.module';
                   pass: configService.get<string>('SMTP_PASS'),
                 }
               : undefined,
-            tls: {
-              rejectUnauthorized: false, // Disables strict certificate checking for testing
-            },
             requireTLS: true,
           },
         };

@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { MailerService } from '@nestjs-modules/mailer';
+import { MailerError, MailerService } from '@nestjs-modules/mailer';
 import { Resend } from 'resend';
 
 export interface SendMailOptions {
@@ -36,13 +36,24 @@ export class EmailService {
   private readonly logger = new Logger(EmailService.name);
   private readonly defaultFrom: string;
 
-  private resend = new Resend(process.env.RESEND_KEY);
+  private resendClient?: Resend;
 
   constructor(
     private readonly mailerService: MailerService,
     private readonly configService: ConfigService,
   ) {
     this.defaultFrom = this.configService.get<string>('MAIL_FROM') ?? '';
+  }
+
+  private get resend(): Resend {
+    if (!this.resendClient) {
+      const apiKey = this.configService.get<string>('RESEND_KEY');
+      if (!apiKey) {
+        throw new Error('RESEND_KEY is not configured');
+      }
+      this.resendClient = new Resend(apiKey);
+    }
+    return this.resendClient;
   }
 
   private resolveFrom(from?: string): string {
@@ -80,7 +91,8 @@ export class EmailService {
         messageId: result.messageId,
       };
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      const errorMessage =
+        error instanceof Error ? error.message : 'Unknown error';
       this.logger.error(
         `Failed to send "${options.subject}" to ${options.to}: ${errorMessage}`,
       );
@@ -110,7 +122,8 @@ export class EmailService {
         messageId: result.messageId,
       };
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      const errorMessage =
+        error instanceof Error ? error.message : 'Unknown error';
       this.logger.error(
         `Failed to send "${options.subject}" to ${options.to}: ${errorMessage}`,
       );
@@ -173,7 +186,8 @@ export class EmailService {
         messageId: result.data.id,
       };
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      const errorMessage =
+        error instanceof Error ? error.message : 'Unknown error';
       this.logger.error(
         `Failed to send "${options.subject}" to ${options.to} via Resend: ${errorMessage}`,
       );
@@ -244,7 +258,8 @@ export class EmailService {
         messageId: result.data.id,
       };
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      const errorMessage =
+        error instanceof Error ? error.message : 'Unknown error';
       this.logger.error(
         `Failed to send "${options.subject}" to ${options.to} via Resend (attachment: ${options.attachment.filename}): ${errorMessage}`,
       );
@@ -256,6 +271,10 @@ export class EmailService {
   }
 
   private isRetryableSmtpError(error: unknown): boolean {
+    if (error instanceof MailerError) {
+      return !error.permanent;
+    }
+
     const responseCode = (error as { responseCode?: number })?.responseCode;
     // 5xx SMTP responses (auth failures, rejected recipients, etc.) are permanent;
     // 4xx and transport-level errors (no response code) are worth retrying.
