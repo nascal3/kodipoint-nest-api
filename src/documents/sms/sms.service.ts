@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import AfricasTalking, { SMS } from 'africastalking';
+import AfricasTalking, { SMS, SMSRecipient } from 'africastalking';
 
 export interface SendSmsOptions {
   to: string;
@@ -44,26 +44,50 @@ export class SmsService {
         from: options.from,
       });
 
+      const recipient = result.SMSMessageData?.Recipients?.[0];
+
+      if (!recipient || !this.isAcceptedRecipient(recipient)) {
+        const reason =
+          recipient?.status ?? result.SMSMessageData?.Message ?? 'No recipient';
+        const errorMessage = `SMS rejected by provider: ${reason}`;
+
+        this.logger.error(
+          `Failed to send SMS to ${options.to}: ${errorMessage}`,
+        );
+
+        return {
+          success: false,
+          error: errorMessage,
+        };
+      }
+
       this.logger.log(
-        `Sent SMS to ${options.to} (messageId: ${result.SMSMessageData?.Message}, status: ${result.SMSMessageData?.Recipients?.[0]?.status})`,
+        `Sent SMS to ${options.to} (messageId: ${recipient.messageId}, status: ${recipient.status})`,
       );
 
       return {
         success: true,
-        messageId: result.SMSMessageData?.Message,
+        messageId: recipient.messageId,
       };
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      const errorMessage =
+        error instanceof Error ? error.message : 'Unknown error';
 
-      this.logger.error(
-        `Failed to send SMS to ${options.to}: ${errorMessage}`,
-      );
+      this.logger.error(`Failed to send SMS to ${options.to}: ${errorMessage}`);
 
       return {
         success: false,
         error: errorMessage,
       };
     }
+  }
+
+  /*
+   * Africa's Talking resolves HTTP 201 even when a recipient is rejected;
+   * status codes 100-102 (Processed, Sent, Queued) mean the message was accepted.
+   */
+  private isAcceptedRecipient(recipient: SMSRecipient): boolean {
+    return recipient.statusCode >= 100 && recipient.statusCode <= 102;
   }
 
   async sendDocumentNotification(
