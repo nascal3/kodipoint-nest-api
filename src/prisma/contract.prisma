@@ -237,6 +237,7 @@ model Tenant {
   invoices  Invoice[]
   payments  Payment[]
 
+  @@unique([managerId, identificationDocNumber])
   @@index([managerId])
   @@map("tenants")
 }
