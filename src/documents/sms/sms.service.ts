@@ -139,18 +139,4 @@ export class SmsService {
   private isAcceptedRecipient(recipient: SMSRecipient): boolean {
     return recipient.statusCode >= 100 && recipient.statusCode <= 102;
   }
-
-  async sendDocumentNotification(
-    to: string,
-    documentType: 'invoice' | 'receipt',
-    documentNumber: string,
-    managerName: string,
-  ): Promise<SmsSendResult> {
-    const message = `Your ${documentType} ${documentNumber} from ${managerName} has been sent to your email. Please check your inbox.`;
-
-    return this.sendSms({
-      to,
-      message,
-    });
-  }
 }

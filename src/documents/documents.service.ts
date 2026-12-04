@@ -232,9 +232,12 @@ export class DocumentsService {
       );
     }
 
+    const email = invoice.tenant?.email;
+    const message = `Your invoice ${invoice.invoiceNumber} from ${manager.firstName} ${manager.lastName} has been sent to your email${email ? ` (${email})` : ''}. Please check your inbox.`;
+
     await this.queuesService.publishSms({
       to: recipient,
-      message: `Your invoice ${invoice.invoiceNumber} from ${manager.firstName} ${manager.lastName} has been sent to your email. Please check your inbox.`,
+      message,
     });
 
     this.logger.log(
