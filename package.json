@@ -62,7 +62,7 @@
     "@nestjs/mau": "^0.2.6",
     "@nestjs/schematics": "^12.0.0",
     "@nestjs/testing": "^12.0.1",
-    "@prisma/cli": "^8.0.0-rc.29",
+    "@prisma/cli": "^8.0.0-rc.15",
     "@prisma/cli-engine": "^0.4.0",
     "@swc/cli": "^0.8.1",
     "@swc/core": "^1.16.2",

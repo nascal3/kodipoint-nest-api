@@ -1,0 +1,44 @@
+[
+  {
+    "id": "dropColumn.properties.monthly_rent",
+    "label": "Drop column \"monthly_rent\" from \"properties\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "monthly_rent",
+        "table": "properties"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"monthly_rent\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "properties",
+          "monthly_rent"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop column \"monthly_rent\"",
+        "sql": "ALTER TABLE \"public\".\"properties\" DROP COLUMN \"monthly_rent\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"monthly_rent\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "properties",
+          "monthly_rent"
+        ]
+      }
+    ]
+  }
+]

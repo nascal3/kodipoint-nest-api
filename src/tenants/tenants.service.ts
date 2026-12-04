@@ -1,4 +1,9 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { Temporal } from '@js-temporal/polyfill';
 import { and, or } from '@prisma/orm-postgres/orm-client';
 
@@ -29,6 +34,20 @@ export class TenantsService {
   constructor(private readonly prisma: DatabaseService) {}
 
   async create(managerId: string, dto: CreateTenantDto) {
+    const existingTenant = await this.prisma.db.orm.public.Tenant.where({
+      managerId,
+      identificationDocNumber: dto.identificationDocNumber,
+    }).first();
+
+    if (existingTenant) {
+      this.logger.warn(
+        `Tenant creation rejected: identificationDocNumber "${dto.identificationDocNumber}" already in use by tenantId=${existingTenant.id}`,
+      );
+      throw new ConflictException(
+        'This identification document number is already in use',
+      );
+    }
+
     const tenant = await this.prisma.db.orm.public.Tenant.create({
       managerId,
       firstName: dto.firstName,
@@ -209,6 +228,22 @@ export class TenantsService {
      * trigger the tenancy side-effect below.
      */
     const { status: tenantStatus, ...tenantData } = dto;
+
+    if (tenantData.identificationDocNumber !== undefined) {
+      const existingTenant = await this.prisma.db.orm.public.Tenant.where({
+        managerId,
+        identificationDocNumber: tenantData.identificationDocNumber,
+      }).first();
+
+      if (existingTenant && existingTenant.id !== tenantId) {
+        this.logger.warn(
+          `Tenant update rejected: identificationDocNumber "${tenantData.identificationDocNumber}" already in use by tenantId=${existingTenant.id}`,
+        );
+        throw new ConflictException(
+          'This identification document number is already in use',
+        );
+      }
+    }
 
     const updatedTenant = await this.prisma.db.orm.public.Tenant.where({
       id: tenantId,

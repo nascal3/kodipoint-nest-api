@@ -34,7 +34,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'8ddb9a3d12d9b63d6bd6803757b8c5c65bdcc64185c52f186d5561fd7543cadb'>;
+  StorageHashBase<'f21962caa85727e7db3a58305184348b8646f12224957c7a0e5ab0bde32f79d4'>;
 export type ExecutionHash =
   ExecutionHashBase<'8e9c983ff78a07252f8d86c07b2c152fd109aba234b96c8b51748afacf5a1756'>;
 export type ProfileHash =
@@ -343,6 +343,7 @@ export type FieldOutputTypes = {
       readonly id: CodecTypes['pg/uuid@1']['output'];
       readonly managerId: CodecTypes['pg/uuid@1']['output'];
       readonly name: CodecTypes['pg/text@1']['output'];
+      readonly stub: CodecTypes['pg/text@1']['output'];
       readonly propertyUseType: 'RESIDENTIAL' | 'COMMERCIAL' | 'MIXED';
       readonly addressLine1: CodecTypes['pg/text@1']['output'];
       readonly addressLine2: CodecTypes['pg/text@1']['output'] | null;
@@ -352,7 +353,6 @@ export type FieldOutputTypes = {
       readonly countryId: CodecTypes['pg/uuid@1']['output'];
       readonly description: CodecTypes['pg/text@1']['output'] | null;
       readonly currency: CodecTypes['pg/text@1']['output'];
-      readonly monthlyRent: CodecTypes['pg/numeric@1']['output'];
       readonly unitCount: CodecTypes['pg/int4@1']['output'];
       readonly status: 'ACTIVE' | 'INACTIVE' | 'MAINTENANCE' | 'ARCHIVED';
       readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
@@ -558,6 +558,7 @@ export type FieldInputTypes = {
       readonly id: CodecTypes['pg/uuid@1']['input'];
       readonly managerId: CodecTypes['pg/uuid@1']['input'];
       readonly name: CodecTypes['pg/text@1']['input'];
+      readonly stub: CodecTypes['pg/text@1']['input'];
       readonly propertyUseType: 'RESIDENTIAL' | 'COMMERCIAL' | 'MIXED';
       readonly addressLine1: CodecTypes['pg/text@1']['input'];
       readonly addressLine2: CodecTypes['pg/text@1']['input'] | null;
@@ -567,7 +568,6 @@ export type FieldInputTypes = {
       readonly countryId: CodecTypes['pg/uuid@1']['input'];
       readonly description: CodecTypes['pg/text@1']['input'] | null;
       readonly currency: CodecTypes['pg/text@1']['input'];
-      readonly monthlyRent: CodecTypes['pg/numeric@1']['input'];
       readonly unitCount: CodecTypes['pg/int4@1']['input'];
       readonly status: 'ACTIVE' | 'INACTIVE' | 'MAINTENANCE' | 'ARCHIVED';
       readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
@@ -779,12 +779,12 @@ export type StorageColumnTypes = {
       readonly description: CodecTypes['pg/text@1']['output'] | null;
       readonly id: CodecTypes['pg/uuid@1']['output'];
       readonly manager_id: CodecTypes['pg/uuid@1']['output'];
-      readonly monthly_rent: CodecTypes['pg/numeric@1']['output'];
       readonly name: CodecTypes['pg/text@1']['output'];
       readonly postal_code: CodecTypes['pg/text@1']['output'] | null;
       readonly property_use_type: 'RESIDENTIAL' | 'COMMERCIAL' | 'MIXED';
       readonly state: CodecTypes['pg/text@1']['output'] | null;
       readonly status: 'ACTIVE' | 'INACTIVE' | 'MAINTENANCE' | 'ARCHIVED';
+      readonly stub: CodecTypes['pg/text@1']['output'];
       readonly unit_count: CodecTypes['pg/int4@1']['output'];
       readonly updated_at: CodecTypes['pg/timestamptz-temporal@1']['output'];
     };
@@ -994,12 +994,12 @@ export type StorageColumnInputTypes = {
       readonly description: CodecTypes['pg/text@1']['input'] | null;
       readonly id: CodecTypes['pg/uuid@1']['input'];
       readonly manager_id: CodecTypes['pg/uuid@1']['input'];
-      readonly monthly_rent: CodecTypes['pg/numeric@1']['input'];
       readonly name: CodecTypes['pg/text@1']['input'];
       readonly postal_code: CodecTypes['pg/text@1']['input'] | null;
       readonly property_use_type: 'RESIDENTIAL' | 'COMMERCIAL' | 'MIXED';
       readonly state: CodecTypes['pg/text@1']['input'] | null;
       readonly status: 'ACTIVE' | 'INACTIVE' | 'MAINTENANCE' | 'ARCHIVED';
+      readonly stub: CodecTypes['pg/text@1']['input'];
       readonly unit_count: CodecTypes['pg/int4@1']['input'];
       readonly updated_at: CodecTypes['pg/timestamptz-temporal@1']['input'];
     };
@@ -1174,6 +1174,7 @@ export namespace Models {
     id: CodecTypes['pg/uuid@1']['output'];
     managerId: CodecTypes['pg/uuid@1']['output'];
     name: CodecTypes['pg/text@1']['output'];
+    stub: CodecTypes['pg/text@1']['output'];
     propertyUseType: 'RESIDENTIAL' | 'COMMERCIAL' | 'MIXED';
     addressLine1: CodecTypes['pg/text@1']['output'];
     addressLine2: CodecTypes['pg/text@1']['output'] | null;
@@ -1183,7 +1184,6 @@ export namespace Models {
     countryId: CodecTypes['pg/uuid@1']['output'];
     description: CodecTypes['pg/text@1']['output'] | null;
     currency: CodecTypes['pg/text@1']['output'];
-    monthlyRent: CodecTypes['pg/numeric@1']['output'];
     unitCount: CodecTypes['pg/int4@1']['output'];
     status: 'ACTIVE' | 'INACTIVE' | 'MAINTENANCE' | 'ARCHIVED';
     createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
@@ -2355,6 +2355,11 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/text@1';
                   readonly nullable: false;
                 };
+                readonly stub: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
                 readonly property_use_type: {
                   readonly nativeType: 'text';
                   readonly codecId: 'pg/text@1';
@@ -2408,11 +2413,6 @@ type ContractBase = Omit<
                     readonly value: DefaultLiteralValue<'pg/text@1', 'KES'>;
                   };
                 };
-                readonly monthly_rent: {
-                  readonly nativeType: 'numeric';
-                  readonly codecId: 'pg/numeric@1';
-                  readonly nullable: false;
-                };
                 readonly unit_count: {
                   readonly nativeType: 'int4';
                   readonly codecId: 'pg/int4@1';
@@ -2444,7 +2444,7 @@ type ContractBase = Omit<
                 };
               };
               primaryKey: { readonly columns: readonly ['id'] };
-              uniques: readonly [];
+              uniques: readonly [{ readonly columns: readonly ['manager_id', 'stub'] }];
               indexes: readonly [
                 {
                   readonly name: 'properties_manager_id_idx_c3dee277';
@@ -3150,7 +3150,9 @@ type ContractBase = Omit<
                 };
               };
               primaryKey: { readonly columns: readonly ['id'] };
-              uniques: readonly [];
+              uniques: readonly [
+                { readonly columns: readonly ['manager_id', 'identificationDocNumber'] },
+              ];
               indexes: readonly [
                 {
                   readonly name: 'tenants_manager_id_idx_c3dee277';
@@ -4268,6 +4270,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly stub: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly propertyUseType: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -4303,10 +4309,6 @@ type ContractBase = Omit<
               readonly currency: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
-              };
-              readonly monthlyRent: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/numeric@1' };
               };
               readonly unitCount: {
                 readonly nullable: false;
@@ -4416,6 +4418,7 @@ type ContractBase = Omit<
                 readonly id: { readonly column: 'id' };
                 readonly managerId: { readonly column: 'manager_id' };
                 readonly name: { readonly column: 'name' };
+                readonly stub: { readonly column: 'stub' };
                 readonly propertyUseType: { readonly column: 'property_use_type' };
                 readonly addressLine1: { readonly column: 'address_line_1' };
                 readonly addressLine2: { readonly column: 'address_line_2' };
@@ -4425,7 +4428,6 @@ type ContractBase = Omit<
                 readonly countryId: { readonly column: 'country_id' };
                 readonly description: { readonly column: 'description' };
                 readonly currency: { readonly column: 'currency' };
-                readonly monthlyRent: { readonly column: 'monthly_rent' };
                 readonly unitCount: { readonly column: 'unit_count' };
                 readonly status: { readonly column: 'status' };
                 readonly createdAt: { readonly column: 'created_at' };

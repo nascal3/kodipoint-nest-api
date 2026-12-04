@@ -213,7 +213,7 @@ export function buildInvoicePdf(
     'center',
   );
   const invoiceEnd = drawText(
-    invoice.invoiceNumber,
+    `#${invoice.invoiceNumber}`,
     right - invoiceColumnWidth,
     y + 23,
     invoiceColumnWidth,

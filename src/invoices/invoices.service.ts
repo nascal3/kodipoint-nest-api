@@ -267,7 +267,10 @@ export class InvoicesService {
     tenancyId: string,
     issueDate: Temporal.PlainDate,
   ) {
-    const issueInstant = issueDate.toZonedDateTime('UTC').toInstant();
+    const issueDateEndExclusive = issueDate
+      .add({ days: 1 })
+      .toZonedDateTime('UTC')
+      .toInstant();
 
     /*
      * 1. Find the active tenancy.
@@ -341,8 +344,11 @@ export class InvoicesService {
       ? await client.orm.public.PropertyUnitCharge.where((charge: any) =>
           and(
             charge.propertyUnitId.eq(propertyUnitId),
-            charge.validFrom.lte(issueInstant),
-            or(charge.validTo.isNull(), charge.validTo.gt(issueInstant)),
+             charge.validFrom.lt(issueDateEndExclusive),
+             or(
+               charge.validTo.isNull(),
+               charge.validTo.gte(issueDateEndExclusive),
+             ),
           ),
         ).all()
       : [];

@@ -96,6 +96,7 @@ model Property {
   id               Uuid            @id @default(uuid())
   managerId        Uuid            @map("manager_id")
   name             String
+  stub             String
   propertyUseType  PropertyUseType @default(RESIDENTIAL) @map("property_use_type")
   addressLine1     String          @map("address_line_1")
   addressLine2     String?         @map("address_line_2")
@@ -105,7 +106,6 @@ model Property {
   countryId        Uuid            @map("country_id")
   description      String?
   currency         String          @default("KES")
-  monthlyRent      Decimal         @map("monthly_rent")
   unitCount        Int             @default(0) @map("unit_count")
   status           PropertyStatus  @default(ACTIVE)
 
@@ -121,6 +121,7 @@ model Property {
   invoices        Invoice[]
   payments        Payment[]
 
+  @@unique([managerId, stub])
   @@index([managerId])
   @@index([countryId])
   @@map("properties")
@@ -237,6 +238,7 @@ model Tenant {
   invoices  Invoice[]
   payments  Payment[]
 
+  @@unique([managerId, identificationDocNumber])
   @@index([managerId])
   @@map("tenants")
 }

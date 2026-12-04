@@ -1,5 +1,5 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { and } from '@prisma/orm-postgres/orm-client';
+import { and, or } from '@prisma/orm-postgres/orm-client';
 import { DatabaseService } from '@/database/database.service';
 import { PropertyIncomeReportDto } from './dto/property-income-report.dto';
 import { PropertyInvoicesReportDto } from './dto/property-invoices-report.dto';
@@ -460,18 +460,39 @@ export class ReportsService {
       dto.limit || 10,
     );
 
+    const today = Temporal.Now.plainDateISO();
     const owedByMonth = new Map<string, Decimal>();
+    const unpaidByMonth = new Map<string, Decimal>();
+    const overdueByMonth = new Map<string, Decimal>();
     for (const invoice of invoices) {
       const monthKey = `${invoice.issueDate.year}-${String(invoice.issueDate.month).padStart(2, '0')}`;
       const current = owedByMonth.get(monthKey) || new Decimal(0);
-      owedByMonth.set(
-        monthKey,
-        current.plus(new Decimal(String(invoice.balanceDue))),
-      );
+      const balanceDue = new Decimal(String(invoice.balanceDue));
+      owedByMonth.set(monthKey, current.plus(balanceDue));
+
+      const isOverdue =
+        invoice.status === InvoiceStatus.OVERDUE ||
+        Temporal.PlainDate.compare(
+          invoice.dueDate,
+          today,
+        ) < 0;
+      const monthlyStatusTotals = isOverdue ? overdueByMonth : unpaidByMonth;
+      const statusMonthTotal = monthlyStatusTotals.get(monthKey) || new Decimal(0);
+      monthlyStatusTotals.set(monthKey, statusMonthTotal.plus(balanceDue));
     }
 
     const monthlyTotals = this.generateMonthlyTotals(
       owedByMonth,
+      dto.fromDate,
+      dto.toDate,
+    );
+    const monthlyUnpaidTotals = this.generateMonthlyTotals(
+      unpaidByMonth,
+      dto.fromDate,
+      dto.toDate,
+    );
+    const monthlyOverdueTotals = this.generateMonthlyTotals(
+      overdueByMonth,
       dto.fromDate,
       dto.toDate,
     );
@@ -489,6 +510,8 @@ export class ReportsService {
         currency: await this.getManagerCurrency(managerId),
       },
       monthlyTotals,
+      monthlyUnpaidTotals,
+      monthlyOverdueTotals,
       properties: paginatedData.data,
       pagination: paginatedData.pagination,
     };
@@ -587,6 +610,21 @@ export class ReportsService {
     const page = dto.page ?? 1;
     const limit = dto.limit ?? 10;
     const offset = (page - 1) * limit;
+    const search = dto.search?.trim();
+
+    const searchTenantIds = search
+      ? (
+          await this.prisma.db.orm.public.Tenant.where((tenant) =>
+            and(
+              tenant.managerId.eq(managerId),
+              or(
+                tenant.firstName.ilike(`%${search}%`),
+                tenant.lastName.ilike(`%${search}%`),
+              ),
+            ),
+          ).all()
+        ).map((tenant) => tenant.id)
+      : [];
 
     const [invoices, totalResult] = await Promise.all([
       this.prisma.db.orm.public.Invoice.where((invoice) =>
@@ -598,6 +636,16 @@ export class ReportsService {
             : []),
           ...(dto.toDate
             ? [invoice.issueDate.lte(Temporal.PlainDate.from(dto.toDate))]
+            : []),
+          ...(search
+            ? [
+                or(
+                  invoice.invoiceNumber.ilike(`%${search}%`),
+                  ...(searchTenantIds.length
+                    ? [invoice.tenantId.in(searchTenantIds)]
+                    : []),
+                ),
+              ]
             : []),
         ),
       )
@@ -614,6 +662,16 @@ export class ReportsService {
             : []),
           ...(dto.toDate
             ? [invoice.issueDate.lte(Temporal.PlainDate.from(dto.toDate))]
+            : []),
+          ...(search
+            ? [
+                or(
+                  invoice.invoiceNumber.ilike(`%${search}%`),
+                  ...(searchTenantIds.length
+                    ? [invoice.tenantId.in(searchTenantIds)]
+                    : []),
+                ),
+              ]
             : []),
         ),
       ).aggregate((aggregate) => ({ total: aggregate.count() })),
@@ -823,11 +881,8 @@ export class ReportsService {
       ),
     ).all();
 
-    const totalPotentialRent = properties.reduce(
-      (sum, property) =>
-        sum.plus(
-          new Decimal(String(property.monthlyRent)).mul(property.unitCount),
-        ),
+    const totalPotentialRent = countableUnits.reduce(
+      (sum, unit) => sum.plus(new Decimal(String(unit.marketRent))),
       new Decimal(0),
     );
 

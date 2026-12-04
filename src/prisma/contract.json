@@ -1681,13 +1681,6 @@
                   "kind": "scalar"
                 }
               },
-              "monthlyRent": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/numeric@1",
-                  "kind": "scalar"
-                }
-              },
               "name": {
                 "nullable": false,
                 "type": {
@@ -1733,6 +1726,13 @@
                   "entityName": "PropertyStatus",
                   "namespaceId": "public",
                   "plane": "domain"
+                }
+              },
+              "stub": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
                 }
               },
               "unitCount": {
@@ -1888,9 +1888,6 @@
                 "managerId": {
                   "column": "manager_id"
                 },
-                "monthlyRent": {
-                  "column": "monthly_rent"
-                },
                 "name": {
                   "column": "name"
                 },
@@ -1905,6 +1902,9 @@
                 },
                 "status": {
                   "column": "status"
+                },
+                "stub": {
+                  "column": "stub"
                 },
                 "unitCount": {
                   "column": "unit_count"
@@ -4528,11 +4528,6 @@
                   "nativeType": "uuid",
                   "nullable": false
                 },
-                "monthly_rent": {
-                  "codecId": "pg/numeric@1",
-                  "nativeType": "numeric",
-                  "nullable": false
-                },
                 "name": {
                   "codecId": "pg/text@1",
                   "nativeType": "text",
@@ -4577,6 +4572,11 @@
                     "namespaceId": "public",
                     "plane": "storage"
                   }
+                },
+                "stub": {
+                  "codecId": "pg/text@1",
+                  "nativeType": "text",
+                  "nullable": false
                 },
                 "unit_count": {
                   "codecId": "pg/int4@1",
@@ -4650,7 +4650,14 @@
                   "id"
                 ]
               },
-              "uniques": []
+              "uniques": [
+                {
+                  "columns": [
+                    "manager_id",
+                    "stub"
+                  ]
+                }
+              ]
             },
             "property_charges": {
               "columns": {
@@ -5555,7 +5562,14 @@
                   "id"
                 ]
               },
-              "uniques": []
+              "uniques": [
+                {
+                  "columns": [
+                    "manager_id",
+                    "identificationDocNumber"
+                  ]
+                }
+              ]
             },
             "users": {
               "checks": [
@@ -5768,7 +5782,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "8ddb9a3d12d9b63d6bd6803757b8c5c65bdcc64185c52f186d5561fd7543cadb"
+    "storageHash": "f21962caa85727e7db3a58305184348b8646f12224957c7a0e5ab0bde32f79d4"
   },
   "execution": {
     "executionHash": "8e9c983ff78a07252f8d86c07b2c152fd109aba234b96c8b51748afacf5a1756",

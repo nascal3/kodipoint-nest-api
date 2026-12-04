@@ -1,11 +1,8 @@
 import { ApiProperty } from '@nestjs/swagger';
 import {
-  IsNumber,
   IsOptional,
   IsString,
-  IsInt,
   IsEnum,
-  Min,
   IsUUID,
 } from 'class-validator';
 
@@ -109,11 +106,4 @@ export class CreatePropertyDto {
   @IsString()
   currency: string;
 
-  @ApiProperty({
-    description: 'The monthly rent of the property',
-    example: 10000,
-  })
-  @IsNumber()
-  @Min(0)
-  monthlyRent: number;
 }
