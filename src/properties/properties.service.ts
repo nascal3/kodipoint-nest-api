@@ -20,7 +20,6 @@ export interface PropertyWithOccupancy {
   countryId: string;
   description: string | null;
   currency: string;
-  monthlyRent: string;
   unitCount: number;
   status: string;
   createdAt: Date;
@@ -76,7 +75,6 @@ export class PropertiesService {
       country: (relation) => relation.connect({ id: dto.countryId }),
       description: dto.description,
       currency: dto.currency,
-      monthlyRent: dto.monthlyRent.toString(),
       status: dto.status ?? PropertyStatus.ACTIVE,
     });
 
@@ -139,8 +137,6 @@ export class PropertiesService {
             return property.updatedAt;
           case 'status':
             return property.status;
-          case 'monthlyRent':
-            return property.monthlyRent;
           case 'unitCount':
             return property.unitCount;
           default:
@@ -281,7 +277,7 @@ export class PropertiesService {
   async update(managerId: string, propertyId: string, dto: UpdatePropertyDto) {
     await this.findOne(managerId, propertyId);
 
-    const { monthlyRent, countryId, ...rest } = dto;
+    const { countryId, ...rest } = dto;
 
     if (countryId !== undefined) {
       const country = await this.prisma.db.orm.public.Country.where({
@@ -302,7 +298,6 @@ export class PropertiesService {
       ...(countryId !== undefined && {
         country: (relation) => relation.connect({ id: countryId }),
       }),
-      ...(monthlyRent !== undefined && { monthlyRent: monthlyRent.toString() }),
     });
 
     this.logger.log(`Property updated: id=${propertyId} managerId=${managerId}`);

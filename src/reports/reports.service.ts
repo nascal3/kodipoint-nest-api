@@ -875,11 +875,8 @@ export class ReportsService {
       ),
     ).all();
 
-    const totalPotentialRent = properties.reduce(
-      (sum, property) =>
-        sum.plus(
-          new Decimal(String(property.monthlyRent)).mul(property.unitCount),
-        ),
+    const totalPotentialRent = countableUnits.reduce(
+      (sum, unit) => sum.plus(new Decimal(String(unit.marketRent))),
       new Decimal(0),
     );
 

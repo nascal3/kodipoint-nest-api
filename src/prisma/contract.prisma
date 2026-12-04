@@ -105,7 +105,6 @@ model Property {
   countryId        Uuid            @map("country_id")
   description      String?
   currency         String          @default("KES")
-  monthlyRent      Decimal         @map("monthly_rent")
   unitCount        Int             @default(0) @map("unit_count")
   status           PropertyStatus  @default(ACTIVE)
 

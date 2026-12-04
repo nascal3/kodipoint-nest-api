@@ -1681,13 +1681,6 @@
                   "kind": "scalar"
                 }
               },
-              "monthlyRent": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/numeric@1",
-                  "kind": "scalar"
-                }
-              },
               "name": {
                 "nullable": false,
                 "type": {
@@ -1887,9 +1880,6 @@
                 },
                 "managerId": {
                   "column": "manager_id"
-                },
-                "monthlyRent": {
-                  "column": "monthly_rent"
                 },
                 "name": {
                   "column": "name"
@@ -4528,11 +4518,6 @@
                   "nativeType": "uuid",
                   "nullable": false
                 },
-                "monthly_rent": {
-                  "codecId": "pg/numeric@1",
-                  "nativeType": "numeric",
-                  "nullable": false
-                },
                 "name": {
                   "codecId": "pg/text@1",
                   "nativeType": "text",
@@ -5775,7 +5760,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "c40e5fbffd2acb9f3715c1409de29e3f44d4e4e063a0fe98b4bb93b26df3af53"
+    "storageHash": "9f3d3e64e982ab2156211a764070540b7b96944441f3ac0e1ee5e53022b9ddc3"
   },
   "execution": {
     "executionHash": "8e9c983ff78a07252f8d86c07b2c152fd109aba234b96c8b51748afacf5a1756",
