@@ -461,17 +461,32 @@ export class ReportsService {
     );
 
     const owedByMonth = new Map<string, Decimal>();
+    const unpaidByMonth = new Map<string, Decimal>();
+    const overdueByMonth = new Map<string, Decimal>();
     for (const invoice of invoices) {
       const monthKey = `${invoice.issueDate.year}-${String(invoice.issueDate.month).padStart(2, '0')}`;
       const current = owedByMonth.get(monthKey) || new Decimal(0);
-      owedByMonth.set(
-        monthKey,
-        current.plus(new Decimal(String(invoice.balanceDue))),
-      );
+      const balanceDue = new Decimal(String(invoice.balanceDue));
+      owedByMonth.set(monthKey, current.plus(balanceDue));
+
+      const monthlyStatusTotals =
+        invoice.status === InvoiceStatus.OVERDUE ? overdueByMonth : unpaidByMonth;
+      const statusMonthTotal = monthlyStatusTotals.get(monthKey) || new Decimal(0);
+      monthlyStatusTotals.set(monthKey, statusMonthTotal.plus(balanceDue));
     }
 
     const monthlyTotals = this.generateMonthlyTotals(
       owedByMonth,
+      dto.fromDate,
+      dto.toDate,
+    );
+    const monthlyUnpaidTotals = this.generateMonthlyTotals(
+      unpaidByMonth,
+      dto.fromDate,
+      dto.toDate,
+    );
+    const monthlyOverdueTotals = this.generateMonthlyTotals(
+      overdueByMonth,
       dto.fromDate,
       dto.toDate,
     );
@@ -489,6 +504,8 @@ export class ReportsService {
         currency: await this.getManagerCurrency(managerId),
       },
       monthlyTotals,
+      monthlyUnpaidTotals,
+      monthlyOverdueTotals,
       properties: paginatedData.data,
       pagination: paginatedData.pagination,
     };
