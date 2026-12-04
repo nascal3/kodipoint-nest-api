@@ -58,14 +58,18 @@ export class ListInvoicesDto {
   @ApiProperty({
     example: '2023-01-01',
     description: 'Invoice date from',
+    required: false,
   })
+  @IsOptional()
   @IsDateString()
   fromDate?: string;
 
   @ApiProperty({
     example: '2023-01-01',
     description: 'Invoice date to',
+    required: false,
   })
+  @IsOptional()
   @IsDateString()
   toDate?: string;
 
