@@ -599,7 +599,7 @@ export function buildInvoicePdf(
     useStyle(TEXT.footer);
     const pageLabel = `Page ${index + 1} of ${count}`;
     doc.text(
-      `Rental Invoice — Ref: ${invoice.id}`,
+      `Rental Invoice — #${invoice.invoiceNumber}`,
       left,
       footerY + 10,
       { lineBreak: false },

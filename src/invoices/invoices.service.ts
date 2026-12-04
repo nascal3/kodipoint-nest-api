@@ -970,6 +970,10 @@ export class InvoicesService {
 
       const prepaymentBroughtForward = prepaymentAllocations.reduce(
         (total: Decimal, allocation: any) => {
+          if (allocation.kind !== 'PREPAYMENT') {
+            return total;
+          }
+
           return total.plus(new Decimal(String(allocation.amount)));
         },
         new Decimal(0),
