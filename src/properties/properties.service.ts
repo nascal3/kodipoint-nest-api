@@ -1,7 +1,13 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { and } from '@prisma/orm-postgres/orm-client';
 
 import { DatabaseService } from '@/database/database.service';
+import { generateStubName } from '@/common/utils/stubs.utils';
 import { CreatePropertyDto, PropertyStatus } from './dto/create-property.dto';
 import { UpdatePropertyDto } from './dto/update-property.dto';
 import { ListPropertiesDto } from './dto/list-properties.dto';
@@ -11,6 +17,7 @@ export interface PropertyWithOccupancy {
   id: string;
   managerId: string;
   name: string;
+  stub: string;
   propertyUseType: string;
   addressLine1: string;
   addressLine2: string | null;
@@ -51,6 +58,32 @@ export class PropertiesService {
 
   constructor(private readonly prisma: DatabaseService) {}
 
+  private async assertStubUnique(
+    managerId: string,
+    stub: string,
+    excludePropertyId?: string,
+  ) {
+    const existingProperty = await this.prisma.db.orm.public.Property.where(
+      (property) => {
+        const conditions = [
+          property.managerId.eq(managerId),
+          property.stub.eq(stub),
+        ];
+        if (excludePropertyId) {
+          conditions.push(property.id.neq(excludePropertyId));
+        }
+        return and(...conditions);
+      },
+    ).first();
+
+    if (existingProperty) {
+      this.logger.warn(
+        `Property stub conflict: stub "${stub}" already exists for managerId=${managerId}`,
+      );
+      throw new ConflictException('A property with this name already exists');
+    }
+  }
+
   async create(managerId: string, dto: CreatePropertyDto) {
     const country = await this.prisma.db.orm.public.Country.where({
       id: dto.countryId,
@@ -63,9 +96,13 @@ export class PropertiesService {
       throw new NotFoundException('Country not found');
     }
 
+    const stub = generateStubName(dto.name);
+    await this.assertStubUnique(managerId, stub);
+
     const property = await this.prisma.db.orm.public.Property.create({
       managerId,
       name: dto.name,
+      stub,
       propertyUseType: dto.propertyUseType,
       addressLine1: dto.addressLine1,
       addressLine2: dto.addressLine2,
@@ -275,7 +312,7 @@ export class PropertiesService {
   }
 
   async update(managerId: string, propertyId: string, dto: UpdatePropertyDto) {
-    await this.findOne(managerId, propertyId);
+    const existingProperty = await this.findOne(managerId, propertyId);
 
     const { countryId, ...rest } = dto;
 
@@ -290,11 +327,16 @@ export class PropertiesService {
       }
     }
 
+    const effectiveName = dto.name ?? existingProperty.name;
+    const stub = generateStubName(effectiveName);
+    await this.assertStubUnique(managerId, stub, propertyId);
+
     const updated = await this.prisma.db.orm.public.Property.where({
       id: propertyId,
       managerId,
     }).update({
       ...rest,
+      stub,
       ...(countryId !== undefined && {
         country: (relation) => relation.connect({ id: countryId }),
       }),

@@ -96,6 +96,7 @@ model Property {
   id               Uuid            @id @default(uuid())
   managerId        Uuid            @map("manager_id")
   name             String
+  stub             String
   propertyUseType  PropertyUseType @default(RESIDENTIAL) @map("property_use_type")
   addressLine1     String          @map("address_line_1")
   addressLine2     String?         @map("address_line_2")
@@ -120,6 +121,7 @@ model Property {
   invoices        Invoice[]
   payments        Payment[]
 
+  @@unique([managerId, stub])
   @@index([managerId])
   @@index([countryId])
   @@map("properties")

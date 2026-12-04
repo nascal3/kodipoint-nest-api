@@ -34,7 +34,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'9f3d3e64e982ab2156211a764070540b7b96944441f3ac0e1ee5e53022b9ddc3'>;
+  StorageHashBase<'f21962caa85727e7db3a58305184348b8646f12224957c7a0e5ab0bde32f79d4'>;
 export type ExecutionHash =
   ExecutionHashBase<'8e9c983ff78a07252f8d86c07b2c152fd109aba234b96c8b51748afacf5a1756'>;
 export type ProfileHash =
@@ -343,6 +343,7 @@ export type FieldOutputTypes = {
       readonly id: CodecTypes['pg/uuid@1']['output'];
       readonly managerId: CodecTypes['pg/uuid@1']['output'];
       readonly name: CodecTypes['pg/text@1']['output'];
+      readonly stub: CodecTypes['pg/text@1']['output'];
       readonly propertyUseType: 'RESIDENTIAL' | 'COMMERCIAL' | 'MIXED';
       readonly addressLine1: CodecTypes['pg/text@1']['output'];
       readonly addressLine2: CodecTypes['pg/text@1']['output'] | null;
@@ -557,6 +558,7 @@ export type FieldInputTypes = {
       readonly id: CodecTypes['pg/uuid@1']['input'];
       readonly managerId: CodecTypes['pg/uuid@1']['input'];
       readonly name: CodecTypes['pg/text@1']['input'];
+      readonly stub: CodecTypes['pg/text@1']['input'];
       readonly propertyUseType: 'RESIDENTIAL' | 'COMMERCIAL' | 'MIXED';
       readonly addressLine1: CodecTypes['pg/text@1']['input'];
       readonly addressLine2: CodecTypes['pg/text@1']['input'] | null;
@@ -782,6 +784,7 @@ export type StorageColumnTypes = {
       readonly property_use_type: 'RESIDENTIAL' | 'COMMERCIAL' | 'MIXED';
       readonly state: CodecTypes['pg/text@1']['output'] | null;
       readonly status: 'ACTIVE' | 'INACTIVE' | 'MAINTENANCE' | 'ARCHIVED';
+      readonly stub: CodecTypes['pg/text@1']['output'];
       readonly unit_count: CodecTypes['pg/int4@1']['output'];
       readonly updated_at: CodecTypes['pg/timestamptz-temporal@1']['output'];
     };
@@ -996,6 +999,7 @@ export type StorageColumnInputTypes = {
       readonly property_use_type: 'RESIDENTIAL' | 'COMMERCIAL' | 'MIXED';
       readonly state: CodecTypes['pg/text@1']['input'] | null;
       readonly status: 'ACTIVE' | 'INACTIVE' | 'MAINTENANCE' | 'ARCHIVED';
+      readonly stub: CodecTypes['pg/text@1']['input'];
       readonly unit_count: CodecTypes['pg/int4@1']['input'];
       readonly updated_at: CodecTypes['pg/timestamptz-temporal@1']['input'];
     };
@@ -1170,6 +1174,7 @@ export namespace Models {
     id: CodecTypes['pg/uuid@1']['output'];
     managerId: CodecTypes['pg/uuid@1']['output'];
     name: CodecTypes['pg/text@1']['output'];
+    stub: CodecTypes['pg/text@1']['output'];
     propertyUseType: 'RESIDENTIAL' | 'COMMERCIAL' | 'MIXED';
     addressLine1: CodecTypes['pg/text@1']['output'];
     addressLine2: CodecTypes['pg/text@1']['output'] | null;
@@ -2350,6 +2355,11 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/text@1';
                   readonly nullable: false;
                 };
+                readonly stub: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                };
                 readonly property_use_type: {
                   readonly nativeType: 'text';
                   readonly codecId: 'pg/text@1';
@@ -2434,7 +2444,7 @@ type ContractBase = Omit<
                 };
               };
               primaryKey: { readonly columns: readonly ['id'] };
-              uniques: readonly [];
+              uniques: readonly [{ readonly columns: readonly ['manager_id', 'stub'] }];
               indexes: readonly [
                 {
                   readonly name: 'properties_manager_id_idx_c3dee277';
@@ -4260,6 +4270,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly stub: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly propertyUseType: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -4404,6 +4418,7 @@ type ContractBase = Omit<
                 readonly id: { readonly column: 'id' };
                 readonly managerId: { readonly column: 'manager_id' };
                 readonly name: { readonly column: 'name' };
+                readonly stub: { readonly column: 'stub' };
                 readonly propertyUseType: { readonly column: 'property_use_type' };
                 readonly addressLine1: { readonly column: 'address_line_1' };
                 readonly addressLine2: { readonly column: 'address_line_2' };
