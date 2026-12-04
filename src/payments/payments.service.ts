@@ -11,6 +11,7 @@ import { and } from '@prisma/orm-postgres/orm-client';
 import { DatabaseService } from '@/database/database.service';
 import { money } from '@/common/utils/money.util';
 import { generateReceiptNumber } from '@/common/utils/receipt-number.util';
+import { generatePaymentReference } from '@/common/utils/payment-reference.util';
 import {
   CreatePaymentDto,
   PaymentAllocationRequestDto,
@@ -38,9 +39,7 @@ export class PaymentsService {
   async create(managerId: string, dto: CreatePaymentDto) {
     const paymentAmount = money(dto.amount);
     const paymentDate = new Date(dto.paymentDate);
-    const idempotencyKey =
-      dto.idempotencyKey ??
-      `payment-${Date.now()}-${crypto.randomUUID()}`;
+    const idempotencyKey = `payment-${Date.now()}-${crypto.randomUUID()}`;
 
     if (!paymentAmount.greaterThan(0)) {
       this.logger.warn(
@@ -106,7 +105,7 @@ export class PaymentsService {
         paymentDate: paymentPlainDate,
         amount: paymentAmount.toFixed(2),
         paymentMethod: dto.paymentMethod,
-        referenceNumber: dto.referenceNumber,
+        referenceNumber: generatePaymentReference(),
         notes: dto.notes,
         status: PaymentStatus.SUCCESSFUL,
       });

@@ -24,6 +24,7 @@ export enum PaymentMethod {
   MPESA = 'MPESA',
   BANK_TRANSFER = 'BANK_TRANSFER',
   CARD = 'CARD',
+  CHEQUE = 'CHEQUE',
   OTHER = 'OTHER',
 }
 
@@ -77,14 +78,6 @@ export class CreatePaymentDto {
   paymentMethod: PaymentMethod;
 
   @ApiPropertyOptional({
-    example: 'QAB123456',
-    required: false,
-  })
-  @IsOptional()
-  @IsString()
-  referenceNumber?: string;
-
-  @ApiPropertyOptional({
     example: 'Payment received through M-Pesa',
     required: false,
   })
@@ -103,13 +96,4 @@ export class CreatePaymentDto {
   @ValidateNested({ each: true })
   @Type(() => PaymentAllocationRequestDto)
   allocations?: PaymentAllocationRequestDto[];
-
-  @ApiPropertyOptional({
-    example: 'payment-idempotency-key-123',
-    description:
-      'Unique key to ensure idempotency. Duplicate requests with the same key return the cached response.',
-  })
-  @IsOptional()
-  @IsString()
-  idempotencyKey?: string;
 }

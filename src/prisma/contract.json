@@ -140,6 +140,35 @@
               }
             ]
           },
+          "PaymentMethod": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "CASH",
+                "value": "CASH"
+              },
+              {
+                "name": "BANK_TRANSFER",
+                "value": "BANK_TRANSFER"
+              },
+              {
+                "name": "MPESA",
+                "value": "MPESA"
+              },
+              {
+                "name": "CARD",
+                "value": "CARD"
+              },
+              {
+                "name": "CHEQUE",
+                "value": "CHEQUE"
+              },
+              {
+                "name": "OTHER",
+                "value": "OTHER"
+              }
+            ]
+          },
           "PaymentStatus": {
             "codecId": "pg/text@1",
             "members": [
@@ -1264,6 +1293,12 @@
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "PaymentMethod",
+                  "namespaceId": "public",
+                  "plane": "domain"
                 }
               },
               "propertyId": {
@@ -4262,6 +4297,11 @@
             "payments": {
               "checks": [
                 {
+                  "expression": "\"payment_method\" IN ('CASH', 'BANK_TRANSFER', 'MPESA', 'CARD', 'CHEQUE', 'OTHER')",
+                  "name": "payments_payment_method_check_91ad3fc1",
+                  "prefix": "payments_payment_method_check"
+                },
+                {
                   "expression": "\"status\" IN ('PENDING', 'SUCCESSFUL', 'REVERSED', 'FAILED')",
                   "name": "payments_status_check_c6b33104",
                   "prefix": "payments_status_check"
@@ -4310,7 +4350,13 @@
                 "payment_method": {
                   "codecId": "pg/text@1",
                   "nativeType": "text",
-                  "nullable": false
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "PaymentMethod",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
                 },
                 "property_id": {
                   "codecId": "pg/uuid@1",
@@ -5723,6 +5769,17 @@
                 "CANCELLED"
               ]
             },
+            "PaymentMethod": {
+              "kind": "valueSet",
+              "values": [
+                "CASH",
+                "BANK_TRANSFER",
+                "MPESA",
+                "CARD",
+                "CHEQUE",
+                "OTHER"
+              ]
+            },
             "PaymentStatus": {
               "kind": "valueSet",
               "values": [
@@ -5782,7 +5839,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "f21962caa85727e7db3a58305184348b8646f12224957c7a0e5ab0bde32f79d4"
+    "storageHash": "7d995feae8a42692e1f6ad13ba96887d16b64cd134e67eda0746453b7446cd7e"
   },
   "execution": {
     "executionHash": "8e9c983ff78a07252f8d86c07b2c152fd109aba234b96c8b51748afacf5a1756",
