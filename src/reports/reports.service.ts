@@ -460,6 +460,7 @@ export class ReportsService {
       dto.limit || 10,
     );
 
+    const today = Temporal.Now.plainDateISO();
     const owedByMonth = new Map<string, Decimal>();
     const unpaidByMonth = new Map<string, Decimal>();
     const overdueByMonth = new Map<string, Decimal>();
@@ -469,8 +470,13 @@ export class ReportsService {
       const balanceDue = new Decimal(String(invoice.balanceDue));
       owedByMonth.set(monthKey, current.plus(balanceDue));
 
-      const monthlyStatusTotals =
-        invoice.status === InvoiceStatus.OVERDUE ? overdueByMonth : unpaidByMonth;
+      const isOverdue =
+        invoice.status === InvoiceStatus.OVERDUE ||
+        Temporal.PlainDate.compare(
+          invoice.dueDate,
+          today,
+        ) < 0;
+      const monthlyStatusTotals = isOverdue ? overdueByMonth : unpaidByMonth;
       const statusMonthTotal = monthlyStatusTotals.get(monthKey) || new Decimal(0);
       monthlyStatusTotals.set(monthKey, statusMonthTotal.plus(balanceDue));
     }
