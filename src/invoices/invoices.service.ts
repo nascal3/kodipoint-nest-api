@@ -578,7 +578,8 @@ export class InvoicesService {
 
     const ordered = payments.sort(
       (a: any, b: any) =>
-        new Date(a.paymentDate).getTime() - new Date(b.paymentDate).getTime(),
+        new Date(String(a.paymentDate)).getTime() -
+        new Date(String(b.paymentDate)).getTime(),
     );
 
     const credits = [];
@@ -932,12 +933,10 @@ export class InvoicesService {
 
     const paymentDatesByInvoiceId = new Map<string, Date>();
     for (const payment of payments) {
+      const paymentDate = new Date(String(payment.paymentDate));
       const existing = paymentDatesByInvoiceId.get(payment.invoiceId);
-      if (!existing || new Date(payment.paymentDate) < existing) {
-        paymentDatesByInvoiceId.set(
-          payment.invoiceId,
-          new Date(payment.paymentDate),
-        );
+      if (!existing || paymentDate < existing) {
+        paymentDatesByInvoiceId.set(payment.invoiceId, paymentDate);
       }
     }
 

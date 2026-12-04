@@ -503,7 +503,7 @@ export function buildInvoicePdf(
   const instructions =
     invoice.notes?.trim() ||
     'Please make payments directly to the designated property management account.';
-  const notes = `${instructions}\n• Reference: ${invoice.invoiceNumber}`;
+  const notes = `${instructions}\n• Reference: ${invoice.id}`;
   const notesWidth = summaryX - left - 19;
   const notesPadding = 11;
   const notesTextWidth = notesWidth - 2 * notesPadding;
@@ -572,7 +572,7 @@ export function buildInvoicePdf(
       date(payment.paymentDate),
       payment.kind === 'PREPAYMENT' ? 'Prepayment' : payment.paymentMethod,
       money(payment.amount),
-      payment.referenceNumber,
+      `#${payment.referenceNumber}`,
     ]
       .filter(Boolean)
       .join('  ·  ');
@@ -599,7 +599,7 @@ export function buildInvoicePdf(
     useStyle(TEXT.footer);
     const pageLabel = `Page ${index + 1} of ${count}`;
     doc.text(
-      `Rental Invoice — Ref: ${invoice.invoiceNumber}`,
+      `Rental Invoice — Ref: ${invoice.id}`,
       left,
       footerY + 10,
       { lineBreak: false },

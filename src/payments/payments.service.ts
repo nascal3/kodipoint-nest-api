@@ -373,9 +373,8 @@ export class PaymentsService {
       .filter((candidate: any) =>
         OUTSTANDING_INVOICE_STATUSES.includes(candidate.status),
       )
-      .sort(
-        (a: any, b: any) =>
-          new Date(a.issueDate).getTime() - new Date(b.issueDate).getTime(),
+      .sort((a: any, b: any) =>
+        Temporal.PlainDate.compare(a.issueDate, b.issueDate),
       );
 
     const plan: AllocationPlanItem[] = [];
