@@ -1,5 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsDateString, IsEnum, IsOptional } from 'class-validator';
+import { IsDateString, IsEnum, IsOptional, IsString } from 'class-validator';
 import { InvoiceStatus } from '@/invoices/dto/list-invoices.dto';
 import { PaginationDto } from './pagination.dto';
 
@@ -16,4 +16,13 @@ export class InvoiceTableReportDto extends PaginationDto {
   @IsOptional()
   @IsEnum(InvoiceStatus)
   status?: InvoiceStatus;
+
+  @ApiPropertyOptional({
+    example: 'john',
+    description: 'Filter by tenant name or invoice number (partial match)',
+    required: false,
+  })
+  @IsOptional()
+  @IsString()
+  search?: string;
 }

@@ -1,5 +1,5 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { and } from '@prisma/orm-postgres/orm-client';
+import { and, or } from '@prisma/orm-postgres/orm-client';
 import { DatabaseService } from '@/database/database.service';
 import { PropertyIncomeReportDto } from './dto/property-income-report.dto';
 import { PropertyInvoicesReportDto } from './dto/property-invoices-report.dto';
@@ -587,6 +587,21 @@ export class ReportsService {
     const page = dto.page ?? 1;
     const limit = dto.limit ?? 10;
     const offset = (page - 1) * limit;
+    const search = dto.search?.trim();
+
+    const searchTenantIds = search
+      ? (
+          await this.prisma.db.orm.public.Tenant.where((tenant) =>
+            and(
+              tenant.managerId.eq(managerId),
+              or(
+                tenant.firstName.ilike(`%${search}%`),
+                tenant.lastName.ilike(`%${search}%`),
+              ),
+            ),
+          ).all()
+        ).map((tenant) => tenant.id)
+      : [];
 
     const [invoices, totalResult] = await Promise.all([
       this.prisma.db.orm.public.Invoice.where((invoice) =>
@@ -598,6 +613,16 @@ export class ReportsService {
             : []),
           ...(dto.toDate
             ? [invoice.issueDate.lte(Temporal.PlainDate.from(dto.toDate))]
+            : []),
+          ...(search
+            ? [
+                or(
+                  invoice.invoiceNumber.ilike(`%${search}%`),
+                  ...(searchTenantIds.length
+                    ? [invoice.tenantId.in(searchTenantIds)]
+                    : []),
+                ),
+              ]
             : []),
         ),
       )
@@ -614,6 +639,16 @@ export class ReportsService {
             : []),
           ...(dto.toDate
             ? [invoice.issueDate.lte(Temporal.PlainDate.from(dto.toDate))]
+            : []),
+          ...(search
+            ? [
+                or(
+                  invoice.invoiceNumber.ilike(`%${search}%`),
+                  ...(searchTenantIds.length
+                    ? [invoice.tenantId.in(searchTenantIds)]
+                    : []),
+                ),
+              ]
             : []),
         ),
       ).aggregate((aggregate) => ({ total: aggregate.count() })),
