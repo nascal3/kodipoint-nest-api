@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   Logger,
@@ -212,15 +213,32 @@ export class ReceiptsService {
     const { page, limit } = query;
     const skip = (page - 1) * limit;
 
+    const issuedFrom = this.parseDateBound(query.fromDate, false);
+    const issuedToExclusive = this.parseDateBound(query.toDate, true);
+
     const [receipts, total] = await Promise.all([
-      this.prisma.db.orm.public.Receipt.where({ managerId })
+      this.prisma.db.orm.public.Receipt.where((receipt) =>
+        and(
+          receipt.managerId.eq(managerId),
+          ...(issuedFrom ? [receipt.issuedAt.gte(issuedFrom)] : []),
+          ...(issuedToExclusive
+            ? [receipt.issuedAt.lt(issuedToExclusive)]
+            : []),
+        ),
+      )
         .orderBy((receipt) => receipt.createdAt.desc())
         .offset(skip)
         .limit(limit)
         .all(),
-      this.prisma.db.orm.public.Receipt.where({ managerId }).aggregate(
-        (aggregate) => ({ total: aggregate.count() }),
-      ),
+      this.prisma.db.orm.public.Receipt.where((receipt) =>
+        and(
+          receipt.managerId.eq(managerId),
+          ...(issuedFrom ? [receipt.issuedAt.gte(issuedFrom)] : []),
+          ...(issuedToExclusive
+            ? [receipt.issuedAt.lt(issuedToExclusive)]
+            : []),
+        ),
+      ).aggregate((aggregate) => ({ total: aggregate.count() })),
     ]);
 
     const data = await this.getReceiptsByIds(managerId, receipts);
@@ -243,6 +261,34 @@ export class ReceiptsService {
   }
 
   /**
+   * Convert a YYYY-MM-DD query bound into a UTC instant.
+   *
+   * fromDate maps to the start of that day (inclusive);
+   * toDate maps to the start of the next day so the
+   * comparison can stay exclusive.
+   */
+  private parseDateBound(
+    value: string | undefined,
+    exclusiveNextDay: boolean,
+  ): Temporal.Instant | undefined {
+    if (!value) {
+      return undefined;
+    }
+
+    try {
+      let date = Temporal.PlainDate.from(value.slice(0, 10));
+
+      if (exclusiveNextDay) {
+        date = date.add({ days: 1 });
+      }
+
+      return date.toZonedDateTime('UTC').toInstant();
+    } catch {
+      throw new BadRequestException(`Invalid date: ${value}`);
+    }
+  }
+
+  /**
    * Prepare receipt data for PDF generation or delivery.
    */
   async getForDocument(managerId: string, receiptId: string) {
@@ -255,6 +301,8 @@ export class ReceiptsService {
       invoice: receipt.invoice,
       tenant: receipt.tenant,
       property: receipt.property,
+      tenancy: receipt.tenancy,
+      propertyUnit: receipt.propertyUnit,
       allocations: receipt.allocations,
     };
   }
@@ -349,9 +397,34 @@ export class ReceiptsService {
         : [],
     ]);
 
+    const tenancyIds = [...new Set(invoices.map((i: any) => i.tenancyId))];
+
+    const tenancies = tenancyIds.length
+      ? await this.prisma.db.orm.public.Tenancy.where((tenancy) =>
+          and(tenancy.managerId.eq(managerId), tenancy.id.in(tenancyIds)),
+        ).all()
+      : [];
+
+    const propertyUnitIds = [
+      ...new Set(tenancies.map((t: any) => t.propertyUnitId)),
+    ];
+
+    const propertyUnits = propertyUnitIds.length
+      ? await this.prisma.db.orm.public.PropertyUnit.where((unit) =>
+          and(
+            unit.managerId.eq(managerId),
+            unit.id.in(propertyUnitIds),
+          ),
+        ).all()
+      : [];
+
     const invoiceById = new Map(invoices.map((i: any) => [i.id, i]));
     const tenantById = new Map(tenants.map((t: any) => [t.id, t]));
     const propertyById = new Map(properties.map((p: any) => [p.id, p]));
+    const tenancyById = new Map(tenancies.map((t: any) => [t.id, t]));
+    const propertyUnitById = new Map(
+      propertyUnits.map((u: any) => [u.id, u]),
+    );
 
     const allocationsByPaymentId = new Map<string, any[]>();
     for (const allocation of paymentAllocations) {
@@ -371,6 +444,10 @@ export class ReceiptsService {
       const invoice = invoiceById.get(invoiceId);
       const tenant = tenantById.get(payment.tenantId);
       const property = propertyById.get(payment.propertyId);
+      const tenancy = invoice ? tenancyById.get(invoice.tenancyId) : null;
+      const propertyUnit = tenancy
+        ? propertyUnitById.get(tenancy.propertyUnitId)
+        : null;
 
       if (!invoice) {
         throw new NotFoundException('Receipt invoice not found');
@@ -384,6 +461,14 @@ export class ReceiptsService {
         throw new NotFoundException('Receipt property not found');
       }
 
+      if (!tenancy) {
+        throw new NotFoundException('Receipt tenancy not found');
+      }
+
+      if (!propertyUnit) {
+        throw new NotFoundException('Receipt property unit not found');
+      }
+
       return {
         ...receipt,
         payment,
@@ -391,6 +476,8 @@ export class ReceiptsService {
         invoice,
         tenant,
         property,
+        tenancy,
+        propertyUnit,
         allocations: allocationsByPaymentId.get(payment.id) || [],
       };
     });
@@ -473,6 +560,24 @@ export class ReceiptsService {
       throw new NotFoundException('Receipt property not found');
     }
 
+    const tenancy = await this.prisma.db.orm.public.Tenancy.where({
+      id: invoice.tenancyId,
+      managerId,
+    }).first();
+
+    if (!tenancy) {
+      throw new NotFoundException('Receipt tenancy not found');
+    }
+
+    const propertyUnit = await this.prisma.db.orm.public.PropertyUnit.where({
+      id: tenancy.propertyUnitId,
+      managerId,
+    }).first();
+
+    if (!propertyUnit) {
+      throw new NotFoundException('Receipt property unit not found');
+    }
+
     const allocations = await this.prisma.db.orm.public.PaymentAllocation.where(
       {
         managerId,
@@ -487,6 +592,8 @@ export class ReceiptsService {
       invoice,
       tenant,
       property,
+      tenancy,
+      propertyUnit,
       allocations,
     };
   }

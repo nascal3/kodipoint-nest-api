@@ -1,8 +1,31 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsInt, Min } from 'class-validator';
+import {
+  IsDateString,
+  IsInt,
+  IsOptional,
+  Min,
+} from 'class-validator';
 
 export class ListReceiptsDto {
+  @ApiProperty({
+    example: '2026-12-01',
+    description: 'Issued date from (inclusive)',
+    required: false,
+  })
+  @IsOptional()
+  @IsDateString()
+  fromDate?: string;
+
+  @ApiProperty({
+    example: '2026-12-07',
+    description: 'Issued date to (inclusive)',
+    required: false,
+  })
+  @IsOptional()
+  @IsDateString()
+  toDate?: string;
+
   @ApiProperty({
     example: 1,
     description: 'Page number',
