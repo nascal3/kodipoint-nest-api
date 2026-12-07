@@ -363,16 +363,24 @@ enum PaymentStatus {
   REVERSED
   FAILED
 }
+enum PaymentMethod {
+  CASH
+  BANK_TRANSFER
+  MPESA
+  CARD
+  CHEQUE
+  OTHER
+}
 model Payment {
-  id              Uuid    @id @default(uuid())
-  managerId       Uuid    @map("manager_id")
-  propertyId      Uuid    @map("property_id")
-  invoiceId       Uuid    @map("invoice_id")
-  tenantId        Uuid    @map("tenant_id")
-  paymentDate     Date    @map("payment_date")
+  id              Uuid           @id @default(uuid())
+  managerId       Uuid           @map("manager_id")
+  propertyId      Uuid           @map("property_id")
+  invoiceId       Uuid           @map("invoice_id")
+  tenantId        Uuid           @map("tenant_id")
+  paymentDate     Date           @map("payment_date")
   amount          Decimal
-  paymentMethod   String  @map("payment_method")
-  referenceNumber String? @map("reference_number")
+  paymentMethod   PaymentMethod  @map("payment_method")
+  referenceNumber String?        @map("reference_number")
   notes           String?
   status          PaymentStatus
 
@@ -405,6 +413,8 @@ model Receipt {
   receiptNumber       String   @unique @map("receipt_number")
   issuedAt            DateTime @map("issued_at")
   notes               String?
+  smsSent       Date?  @map("sms_sent")
+  emailSend     Date?  @map("email_send")
 
   createdAt temporal.createdAt() @map("created_at")
 

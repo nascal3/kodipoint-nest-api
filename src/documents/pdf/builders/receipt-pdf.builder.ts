@@ -1,5 +1,5 @@
 import {
-  formatAmount,
+  formatCurrency,
   formatDateTime,
   formatPaymentStatus,
   managerFullName,
@@ -84,18 +84,43 @@ function statusTone(status: string) {
     .trim()
     .toUpperCase();
   if (['SUCCESSFUL', 'COMPLETED', 'CONFIRMED'].includes(s)) {
-    return { bg: '#f0fdf4', border: '#bbf7d0', text: '#166533' };
+    return {
+      bg: '#f0fdf4',
+      border: '#bbf7d0',
+      text: '#166533',
+      accent: '#16a34a',
+    };
   }
   if (['FAILED', 'DECLINED'].includes(s)) {
-    return { bg: '#fef2f2', border: '#fecaca', text: '#dc2626' };
+    return {
+      bg: '#fef2f2',
+      border: '#fecaca',
+      text: '#dc2626',
+      accent: '#ef4444',
+    };
   }
   if (['PENDING', 'PROCESSING'].includes(s)) {
-    return { bg: '#fffbeb', border: '#fde68a', text: '#d97706' };
+    return {
+      bg: '#fffbeb',
+      border: '#fde68a',
+      text: '#d97706',
+      accent: '#f59e0b',
+    };
   }
   if (s === 'REVERSED') {
-    return { bg: '#faf5ff', border: '#e9d5ff', text: '#7e22ce' };
+    return {
+      bg: '#faf5ff',
+      border: '#e9d5ff',
+      text: '#7e22ce',
+      accent: '#a855f7',
+    };
   }
-  return { bg: '#f8fafc', border: '#e2e8f0', text: '#475569' };
+  return {
+    bg: '#f8fafc',
+    border: '#e2e8f0',
+    text: '#475569',
+    accent: '#64748b',
+  };
 }
 
 export function buildReceiptPdf(
@@ -114,6 +139,8 @@ export function buildReceiptPdf(
   const statusLabel = formatPaymentStatus(data.payment.status);
   const tone = statusTone(data.payment.status);
   const amountReceived = data.receipt.amount ?? data.payment.amount;
+  const money = (value: string) =>
+    formatCurrency(value, data.property.currency ?? '--');
 
   const propertyAddress = [
     data.property.addressLine1,
@@ -144,7 +171,7 @@ export function buildReceiptPdf(
   const pillY = y + 2;
 
   doc
-    .roundedRect(pillX, pillY, pillW, pillH, pillH / 2)
+    .roundedRect(pillX, pillY, pillW, pillH, 4)
     .fillAndStroke(tone.bg, tone.border);
   doc
     .font('Helvetica-Bold')
@@ -160,7 +187,7 @@ export function buildReceiptPdf(
     .font('Helvetica-Bold')
     .fontSize(13)
     .fillColor(COLORS.primary)
-    .text(data.receipt.receiptNumber, left, y + 26, {
+    .text(`#${data.receipt.receiptNumber}`, left, y + 26, {
       width: contentWidth,
       align: 'right',
       lineBreak: false,
@@ -249,21 +276,21 @@ export function buildReceiptPdf(
       lineBreak: false,
     });
 
-  const detailRows: Array<[string, string]> = [
-    ['Issued Date:', formatDateTime(data.receipt.issuedAt)],
-    ['Payment Method:', data.payment.paymentMethod],
-    ['Payment ID:', data.payment.id],
+  const detailRows: Array<[string, string, number]> = [
+    ['Issued Date:', formatDateTime(data.receipt.issuedAt), 10],
+    ['Payment Method:', data.payment.paymentMethod, 10],
+    ['Payment ID:', data.payment.id, 8],
   ];
 
   detailRows.forEach((row, idx) => {
     const rowY = cardY + 30 + idx * 16;
     const rowX = cardRightX + cardPad;
 
-    doc.font('Helvetica-Bold').fontSize(10).fillColor(COLORS.primary);
+    doc.font('Helvetica-Bold').fontSize(row[2]).fillColor(COLORS.primary);
     const labelWidth = doc.widthOfString(row[0]);
     doc.text(row[0], rowX, rowY, { lineBreak: false });
 
-    doc.font('Helvetica').fillColor(COLORS.primary);
+    doc.font('Helvetica').fontSize(row[2]).fillColor(COLORS.primary);
     doc.text(row[1], rowX + labelWidth + 4, rowY, {
       width: cardW - cardPad * 2 - labelWidth - 4,
     });
@@ -281,18 +308,42 @@ export function buildReceiptPdf(
     .fillAndStroke(COLORS.card, COLORS.lineStrong);
 
   doc
+    .save()
+    .strokeColor(tone.accent)
+    .lineWidth(3)
+    .lineCap('round')
+    .moveTo(left + 1.5, amountCardY + 5)
+    .lineTo(left + 1.5, amountCardY + amountCardH - 5)
+    .stroke()
+    .restore();
+
+  const labelHeight = doc
+    .font('Helvetica-Bold')
+    .fontSize(9.5)
+    .heightOfString('TOTAL AMOUNT RECEIVED');
+
+  doc
     .font('Helvetica-Bold')
     .fontSize(9.5)
     .fillColor(COLORS.soft)
-    .text('TOTAL AMOUNT RECEIVED', left + 14, amountCardY + amountCardH / 2 - 5, {
-      lineBreak: false,
-    });
+    .text(
+      'TOTAL AMOUNT RECEIVED',
+      left + 14,
+      amountCardY + (amountCardH - labelHeight) / 2,
+      { lineBreak: false },
+    );
+
+  const amountText = money(amountReceived);
+  const amountHeight = doc
+    .font('Helvetica-Bold')
+    .fontSize(20)
+    .heightOfString(amountText);
 
   doc
     .font('Helvetica-Bold')
     .fontSize(20)
     .fillColor(COLORS.green)
-    .text(formatAmount(amountReceived), left, amountCardY + 11, {
+    .text(amountText, left, amountCardY + (amountCardH - amountHeight) / 2, {
       width: contentWidth - 28,
       align: 'right',
       lineBreak: false,
@@ -372,7 +423,7 @@ export function buildReceiptPdf(
     const docRef = `(Ref: ${alloc.invoiceId})`;
     const refLabel =
       alloc.paymentReference ?? data.payment.referenceNumber ?? data.payment.id;
-    const amountLabel = formatAmount(alloc.amount);
+    const amountLabel = money(alloc.amount);
 
     const titleHeight = doc
       .font('Helvetica-Bold')
@@ -448,7 +499,7 @@ export function buildReceiptPdf(
   const acknowledgment =
     `This document serves as an official proof of payment for invoice ` +
     `${data.invoice.invoiceNumber} in the amount of ` +
-    `${formatAmount(amountReceived)} processed via ` +
+    `${money(amountReceived)} processed via ` +
     `${data.payment.paymentMethod}.`;
 
   doc
@@ -505,7 +556,7 @@ export function buildReceiptPdf(
     // footer just inside the bottom margin.
     const footerY = doc.page.maxY() - 12;
     doc.font('Helvetica').fontSize(8).fillColor(COLORS.muted);
-    doc.text(`Official Receipt — ${data.receipt.receiptNumber}`, left, footerY, {
+    doc.text(`Official Receipt — #${data.receipt.receiptNumber}`, left, footerY, {
       width: contentWidth / 2,
       lineBreak: false,
     });

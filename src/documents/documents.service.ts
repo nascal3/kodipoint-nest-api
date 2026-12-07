@@ -232,9 +232,13 @@ export class DocumentsService {
       );
     }
 
+    const email = invoice.tenant?.email;
+    const senderName = manager.organization ?? `${manager.firstName} ${manager.lastName}`;
+    const message = `Your invoice ${invoice.invoiceNumber} from ${senderName} has been sent to your email${email ? ` (${email})` : ''}. Please check your inbox.`;
+
     await this.queuesService.publishSms({
       to: recipient,
-      message: `Your invoice ${invoice.invoiceNumber} from ${manager.firstName} ${manager.lastName} has been sent to your email. Please check your inbox.`,
+      message,
     });
 
     this.logger.log(
@@ -414,6 +418,13 @@ export class DocumentsService {
       `Receipt email queued: receiptId=${receiptId} to=${recipient} managerId=${managerId}`,
     );
 
+    await this.prisma.db.orm.public.Receipt.where({
+      id: receiptId,
+      managerId,
+    }).update({
+      emailSend: Temporal.Now.plainDateISO(),
+    });
+
     return {
       message: 'Receipt email queued successfully',
       to: recipient,
@@ -443,7 +454,9 @@ export class DocumentsService {
       );
     }
 
-    const message = `Your receipt ${receipt.receiptNumber} from ${manager.firstName} ${manager.lastName} has been sent to your email. Please check your inbox.`;
+    const email = receipt.tenant?.email;
+    const senderName = manager.organization ?? `${manager.firstName} ${manager.lastName}`;
+    const message = `Your receipt ${receipt.receiptNumber} from ${senderName} has been sent to your email${email ? ` (${email})` : ''}. Please check your inbox.`;
 
     await this.queuesService.publishSms({
       to: recipient,
@@ -453,6 +466,13 @@ export class DocumentsService {
     this.logger.log(
       `Receipt SMS queued: receiptId=${receiptId} to=${recipient} managerId=${managerId}`,
     );
+
+    await this.prisma.db.orm.public.Receipt.where({
+      id: receiptId,
+      managerId,
+    }).update({
+      smsSent: Temporal.Now.plainDateISO(),
+    });
 
     return {
       message: 'Receipt SMS notification queued successfully',

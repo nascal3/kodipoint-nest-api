@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
   Logger,
@@ -6,10 +7,12 @@ import {
 } from '@nestjs/common';
 
 import { DatabaseService } from '@/database/database.service';
+import { ListReceiptsDto } from './dto/list-receipts.dto';
 import { PaymentStatus } from '@/payments/dto/create-payment.dto';
 import { generateReceiptNumber } from '@/common/utils/receipt-number.util';
 import { money } from '@/common/utils/money.util';
 import { Temporal } from '@js-temporal/polyfill';
+import { and, or } from '@prisma/orm-postgres/orm-client';
 import Decimal from 'decimal.js';
 
 @Injectable()
@@ -185,11 +188,7 @@ export class ReceiptsService {
       throw new NotFoundException('No receipts found for this payment');
     }
 
-    const results = [];
-
-    for (const receipt of receipts) {
-      results.push(await this.getReceiptById(managerId, receipt.id));
-    }
+    const results = await this.getReceiptsByIds(managerId, receipts);
 
     return results;
   }
@@ -197,18 +196,118 @@ export class ReceiptsService {
   /**
    * List receipts owned by the authenticated manager.
    */
-  async findAll(managerId: string) {
-    const receipts = await this.prisma.db.orm.public.Receipt.where({
-      managerId,
-    }).all();
+  async findAll(
+    managerId: string,
+    query: ListReceiptsDto,
+  ): Promise<{
+    data: unknown[];
+    pagination: {
+      page: number;
+      limit: number;
+      total: number;
+      totalPages: number;
+      hasNextPage: boolean;
+      hasPreviousPage: boolean;
+    };
+  }> {
+    const { page, limit } = query;
+    const skip = (page - 1) * limit;
 
-    const results = [];
+    const issuedFrom = this.parseDateBound(query.fromDate, false);
+    const issuedToExclusive = this.parseDateBound(query.toDate, true);
+    const search = query.search?.trim();
 
-    for (const receipt of receipts) {
-      results.push(await this.getReceiptById(managerId, receipt.id));
+    const searchTenantIds = search
+      ? (
+          await this.prisma.db.orm.public.Tenant.where((tenant) =>
+            and(
+              tenant.managerId.eq(managerId),
+              or(
+                tenant.firstName.ilike(`%${search}%`),
+                tenant.lastName.ilike(`%${search}%`),
+              ),
+            ),
+          ).all()
+        ).map((tenant) => tenant.id)
+      : [];
+
+    const receiptFilters = (receipt: any) =>
+      and(
+        receipt.managerId.eq(managerId),
+        ...(issuedFrom ? [receipt.issuedAt.gte(issuedFrom)] : []),
+        ...(issuedToExclusive ? [receipt.issuedAt.lt(issuedToExclusive)] : []),
+        ...(search
+          ? [
+              or(
+                receipt.receiptNumber.ilike(`%${search}%`),
+                ...(searchTenantIds.length
+                  ? [
+                      receipt.payment.some((payment: any) =>
+                        payment.tenantId.in(searchTenantIds),
+                      ),
+                    ]
+                  : []),
+              ),
+            ]
+          : []),
+      );
+
+    const [receipts, total] = await Promise.all([
+      this.prisma.db.orm.public.Receipt.where(receiptFilters)
+        .orderBy((receipt) => receipt.createdAt.desc())
+        .offset(skip)
+        .limit(limit)
+        .all(),
+      this.prisma.db.orm.public.Receipt.where(receiptFilters).aggregate(
+        (aggregate) => ({ total: aggregate.count() }),
+      ),
+    ]);
+
+    const data = await this.getReceiptsByIds(managerId, receipts);
+
+    const totalPages = Math.ceil(Number(total.total) / limit);
+    const hasNextPage = page < totalPages;
+    const hasPreviousPage = page > 1;
+
+    return {
+      data,
+      pagination: {
+        page,
+        limit,
+        total: Number(total.total),
+        totalPages,
+        hasNextPage,
+        hasPreviousPage,
+      },
+    };
+  }
+
+  /**
+   * Convert a YYYY-MM-DD query bound into a UTC instant.
+   *
+   * fromDate maps to the start of that day (inclusive);
+   * toDate maps to the start of the next day so the
+   * comparison can stay exclusive.
+   */
+  private parseDateBound(
+    value: string | undefined,
+    exclusiveNextDay: boolean,
+  ): Temporal.Instant | undefined {
+    if (!value) {
+      return undefined;
     }
 
-    return results;
+    try {
+      let date = Temporal.PlainDate.from(value.slice(0, 10));
+
+      if (exclusiveNextDay) {
+        date = date.add({ days: 1 });
+      }
+
+      return date.toZonedDateTime('UTC').toInstant();
+    } catch {
+      throw new BadRequestException(`Invalid date: ${value}`);
+    }
   }
 
   /**
@@ -224,8 +323,186 @@ export class ReceiptsService {
       invoice: receipt.invoice,
       tenant: receipt.tenant,
       property: receipt.property,
+      tenancy: receipt.tenancy,
+      propertyUnit: receipt.propertyUnit,
       allocations: receipt.allocations,
     };
+  }
+
+  /**
+   * Batch-load receipts with their related records.
+   *
+   * Same hydration shape as getReceiptById() but fetches
+   * each relation once for the whole set instead of per
+   * receipt.
+   */
+  private async getReceiptsByIds(managerId: string, receipts: any[]) {
+    if (!receipts.length) {
+      return [];
+    }
+
+    const paymentIds = [...new Set(receipts.map((r: any) => r.paymentId))];
+    const allocationIds = [
+      ...new Set(
+        receipts
+          .map((r: any) => r.paymentAllocationId)
+          .filter((id: any) => Boolean(id)),
+      ),
+    ];
+
+    const [payments, receiptAllocations, paymentAllocations] =
+      await Promise.all([
+        this.prisma.db.orm.public.Payment.where((payment) =>
+          and(payment.managerId.eq(managerId), payment.id.in(paymentIds)),
+        ).all(),
+        allocationIds.length
+          ? this.prisma.db.orm.public.PaymentAllocation.where((allocation) =>
+              and(
+                allocation.managerId.eq(managerId),
+                allocation.id.in(allocationIds),
+              ),
+            ).all()
+          : [],
+        this.prisma.db.orm.public.PaymentAllocation.where((allocation) =>
+          and(
+            allocation.managerId.eq(managerId),
+            allocation.paymentId.in(paymentIds),
+          ),
+        ).all(),
+      ]);
+
+    const paymentById = new Map(payments.map((p: any) => [p.id, p]));
+    const receiptAllocationById = new Map(
+      receiptAllocations.map((a: any) => [a.id, a]),
+    );
+
+    /*
+     * Receipts linked to an allocation resolve their invoice
+     * through it. Legacy receipts fall back to the invoice the
+     * payment was recorded against.
+     */
+    const invoiceIds = new Set<string>();
+
+    for (const receipt of receipts) {
+      const payment = paymentById.get(receipt.paymentId);
+
+      if (!payment) {
+        throw new NotFoundException('Receipt payment not found');
+      }
+
+      const allocation = receipt.paymentAllocationId
+        ? receiptAllocationById.get(receipt.paymentAllocationId)
+        : null;
+
+      invoiceIds.add(allocation ? allocation.invoiceId : payment.invoiceId);
+    }
+
+    const tenantIds = [...new Set(payments.map((p: any) => p.tenantId))];
+    const propertyIds = [...new Set(payments.map((p: any) => p.propertyId))];
+
+    const [invoices, tenants, properties] = await Promise.all([
+      this.prisma.db.orm.public.Invoice.where((invoice) =>
+        and(invoice.managerId.eq(managerId), invoice.id.in([...invoiceIds])),
+      ).all(),
+      tenantIds.length
+        ? this.prisma.db.orm.public.Tenant.where((tenant) =>
+            and(tenant.managerId.eq(managerId), tenant.id.in(tenantIds)),
+          ).all()
+        : [],
+      propertyIds.length
+        ? this.prisma.db.orm.public.Property.where((property) =>
+            and(
+              property.managerId.eq(managerId),
+              property.id.in(propertyIds),
+            ),
+          ).all()
+        : [],
+    ]);
+
+    const tenancyIds = [...new Set(invoices.map((i: any) => i.tenancyId))];
+
+    const tenancies = tenancyIds.length
+      ? await this.prisma.db.orm.public.Tenancy.where((tenancy) =>
+          and(tenancy.managerId.eq(managerId), tenancy.id.in(tenancyIds)),
+        ).all()
+      : [];
+
+    const propertyUnitIds = [
+      ...new Set(tenancies.map((t: any) => t.propertyUnitId)),
+    ];
+
+    const propertyUnits = propertyUnitIds.length
+      ? await this.prisma.db.orm.public.PropertyUnit.where((unit) =>
+          and(
+            unit.managerId.eq(managerId),
+            unit.id.in(propertyUnitIds),
+          ),
+        ).all()
+      : [];
+
+    const invoiceById = new Map(invoices.map((i: any) => [i.id, i]));
+    const tenantById = new Map(tenants.map((t: any) => [t.id, t]));
+    const propertyById = new Map(properties.map((p: any) => [p.id, p]));
+    const tenancyById = new Map(tenancies.map((t: any) => [t.id, t]));
+    const propertyUnitById = new Map(
+      propertyUnits.map((u: any) => [u.id, u]),
+    );
+
+    const allocationsByPaymentId = new Map<string, any[]>();
+    for (const allocation of paymentAllocations) {
+      const existing = allocationsByPaymentId.get(allocation.paymentId) || [];
+      existing.push(allocation);
+      allocationsByPaymentId.set(allocation.paymentId, existing);
+    }
+
+    return receipts.map((receipt: any) => {
+      const payment = paymentById.get(receipt.paymentId);
+      const paymentAllocation = receipt.paymentAllocationId
+        ? (receiptAllocationById.get(receipt.paymentAllocationId) ?? null)
+        : null;
+      const invoiceId = paymentAllocation
+        ? paymentAllocation.invoiceId
+        : payment.invoiceId;
+      const invoice = invoiceById.get(invoiceId);
+      const tenant = tenantById.get(payment.tenantId);
+      const property = propertyById.get(payment.propertyId);
+      const tenancy = invoice ? tenancyById.get(invoice.tenancyId) : null;
+      const propertyUnit = tenancy
+        ? propertyUnitById.get(tenancy.propertyUnitId)
+        : null;
+
+      if (!invoice) {
+        throw new NotFoundException('Receipt invoice not found');
+      }
+
+      if (!tenant) {
+        throw new NotFoundException('Receipt tenant not found');
+      }
+
+      if (!property) {
+        throw new NotFoundException('Receipt property not found');
+      }
+
+      if (!tenancy) {
+        throw new NotFoundException('Receipt tenancy not found');
+      }
+
+      if (!propertyUnit) {
+        throw new NotFoundException('Receipt property unit not found');
+      }
+
+      return {
+        ...receipt,
+        payment,
+        paymentAllocation,
+        invoice,
+        tenant,
+        property,
+        tenancy,
+        propertyUnit,
+        allocations: allocationsByPaymentId.get(payment.id) || [],
+      };
+    });
   }
 
   /**
@@ -305,6 +582,24 @@ export class ReceiptsService {
       throw new NotFoundException('Receipt property not found');
     }
 
+    const tenancy = await this.prisma.db.orm.public.Tenancy.where({
+      id: invoice.tenancyId,
+      managerId,
+    }).first();
+
+    if (!tenancy) {
+      throw new NotFoundException('Receipt tenancy not found');
+    }
+
+    const propertyUnit = await this.prisma.db.orm.public.PropertyUnit.where({
+      id: tenancy.propertyUnitId,
+      managerId,
+    }).first();
+
+    if (!propertyUnit) {
+      throw new NotFoundException('Receipt property unit not found');
+    }
+
     const allocations = await this.prisma.db.orm.public.PaymentAllocation.where(
       {
         managerId,
@@ -319,6 +614,8 @@ export class ReceiptsService {
       invoice,
       tenant,
       property,
+      tenancy,
+      propertyUnit,
       allocations,
     };
   }

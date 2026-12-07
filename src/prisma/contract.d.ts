@@ -34,7 +34,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'f21962caa85727e7db3a58305184348b8646f12224957c7a0e5ab0bde32f79d4'>;
+  StorageHashBase<'0bda4e8e3572490808b61a4dec19a8566757390fe1c23f5f3747e130ebfd3232'>;
 export type ExecutionHash =
   ExecutionHashBase<'8e9c983ff78a07252f8d86c07b2c152fd109aba234b96c8b51748afacf5a1756'>;
 export type ProfileHash =
@@ -321,7 +321,7 @@ export type FieldOutputTypes = {
       readonly tenantId: CodecTypes['pg/uuid@1']['output'];
       readonly paymentDate: CodecTypes['pg/date-temporal@1']['output'];
       readonly amount: CodecTypes['pg/numeric@1']['output'];
-      readonly paymentMethod: CodecTypes['pg/text@1']['output'];
+      readonly paymentMethod: 'CASH' | 'BANK_TRANSFER' | 'MPESA' | 'CARD' | 'CHEQUE' | 'OTHER';
       readonly referenceNumber: CodecTypes['pg/text@1']['output'] | null;
       readonly notes: CodecTypes['pg/text@1']['output'] | null;
       readonly status: 'PENDING' | 'SUCCESSFUL' | 'REVERSED' | 'FAILED';
@@ -401,6 +401,8 @@ export type FieldOutputTypes = {
       readonly receiptNumber: CodecTypes['pg/text@1']['output'];
       readonly issuedAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
       readonly notes: CodecTypes['pg/text@1']['output'] | null;
+      readonly smsSent: CodecTypes['pg/date-temporal@1']['output'] | null;
+      readonly emailSend: CodecTypes['pg/date-temporal@1']['output'] | null;
       readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
     };
     readonly Tenancy: {
@@ -536,7 +538,7 @@ export type FieldInputTypes = {
       readonly tenantId: CodecTypes['pg/uuid@1']['input'];
       readonly paymentDate: CodecTypes['pg/date-temporal@1']['input'];
       readonly amount: CodecTypes['pg/numeric@1']['input'];
-      readonly paymentMethod: CodecTypes['pg/text@1']['input'];
+      readonly paymentMethod: 'CASH' | 'BANK_TRANSFER' | 'MPESA' | 'CARD' | 'CHEQUE' | 'OTHER';
       readonly referenceNumber: CodecTypes['pg/text@1']['input'] | null;
       readonly notes: CodecTypes['pg/text@1']['input'] | null;
       readonly status: 'PENDING' | 'SUCCESSFUL' | 'REVERSED' | 'FAILED';
@@ -616,6 +618,8 @@ export type FieldInputTypes = {
       readonly receiptNumber: CodecTypes['pg/text@1']['input'];
       readonly issuedAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
       readonly notes: CodecTypes['pg/text@1']['input'] | null;
+      readonly smsSent: CodecTypes['pg/date-temporal@1']['input'] | null;
+      readonly emailSend: CodecTypes['pg/date-temporal@1']['input'] | null;
       readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
     };
     readonly Tenancy: {
@@ -762,7 +766,7 @@ export type StorageColumnTypes = {
       readonly manager_id: CodecTypes['pg/uuid@1']['output'];
       readonly notes: CodecTypes['pg/text@1']['output'] | null;
       readonly payment_date: CodecTypes['pg/date-temporal@1']['output'];
-      readonly payment_method: CodecTypes['pg/text@1']['output'];
+      readonly payment_method: 'CASH' | 'BANK_TRANSFER' | 'MPESA' | 'CARD' | 'CHEQUE' | 'OTHER';
       readonly property_id: CodecTypes['pg/uuid@1']['output'];
       readonly reference_number: CodecTypes['pg/text@1']['output'] | null;
       readonly status: 'PENDING' | 'SUCCESSFUL' | 'REVERSED' | 'FAILED';
@@ -825,6 +829,7 @@ export type StorageColumnTypes = {
     readonly receipts: {
       readonly amount: CodecTypes['pg/numeric@1']['output'] | null;
       readonly created_at: CodecTypes['pg/timestamptz-temporal@1']['output'];
+      readonly email_send: CodecTypes['pg/date-temporal@1']['output'] | null;
       readonly id: CodecTypes['pg/uuid@1']['output'];
       readonly issued_at: CodecTypes['pg/timestamptz-temporal@1']['output'];
       readonly manager_id: CodecTypes['pg/uuid@1']['output'];
@@ -832,6 +837,7 @@ export type StorageColumnTypes = {
       readonly payment_allocation_id: CodecTypes['pg/uuid@1']['output'] | null;
       readonly payment_id: CodecTypes['pg/uuid@1']['output'];
       readonly receipt_number: CodecTypes['pg/text@1']['output'];
+      readonly sms_sent: CodecTypes['pg/date-temporal@1']['output'] | null;
     };
     readonly tenancies: {
       readonly assigned_at: CodecTypes['pg/timestamptz-temporal@1']['output'];
@@ -977,7 +983,7 @@ export type StorageColumnInputTypes = {
       readonly manager_id: CodecTypes['pg/uuid@1']['input'];
       readonly notes: CodecTypes['pg/text@1']['input'] | null;
       readonly payment_date: CodecTypes['pg/date-temporal@1']['input'];
-      readonly payment_method: CodecTypes['pg/text@1']['input'];
+      readonly payment_method: 'CASH' | 'BANK_TRANSFER' | 'MPESA' | 'CARD' | 'CHEQUE' | 'OTHER';
       readonly property_id: CodecTypes['pg/uuid@1']['input'];
       readonly reference_number: CodecTypes['pg/text@1']['input'] | null;
       readonly status: 'PENDING' | 'SUCCESSFUL' | 'REVERSED' | 'FAILED';
@@ -1040,6 +1046,7 @@ export type StorageColumnInputTypes = {
     readonly receipts: {
       readonly amount: CodecTypes['pg/numeric@1']['input'] | null;
       readonly created_at: CodecTypes['pg/timestamptz-temporal@1']['input'];
+      readonly email_send: CodecTypes['pg/date-temporal@1']['input'] | null;
       readonly id: CodecTypes['pg/uuid@1']['input'];
       readonly issued_at: CodecTypes['pg/timestamptz-temporal@1']['input'];
       readonly manager_id: CodecTypes['pg/uuid@1']['input'];
@@ -1047,6 +1054,7 @@ export type StorageColumnInputTypes = {
       readonly payment_allocation_id: CodecTypes['pg/uuid@1']['input'] | null;
       readonly payment_id: CodecTypes['pg/uuid@1']['input'];
       readonly receipt_number: CodecTypes['pg/text@1']['input'];
+      readonly sms_sent: CodecTypes['pg/date-temporal@1']['input'] | null;
     };
     readonly tenancies: {
       readonly assigned_at: CodecTypes['pg/timestamptz-temporal@1']['input'];
@@ -1356,7 +1364,7 @@ export namespace Models {
     tenantId: CodecTypes['pg/uuid@1']['output'];
     paymentDate: CodecTypes['pg/date-temporal@1']['output'];
     amount: CodecTypes['pg/numeric@1']['output'];
-    paymentMethod: CodecTypes['pg/text@1']['output'];
+    paymentMethod: 'CASH' | 'BANK_TRANSFER' | 'MPESA' | 'CARD' | 'CHEQUE' | 'OTHER';
     referenceNumber: CodecTypes['pg/text@1']['output'] | null;
     notes: CodecTypes['pg/text@1']['output'] | null;
     status: 'PENDING' | 'SUCCESSFUL' | 'REVERSED' | 'FAILED';
@@ -1380,6 +1388,8 @@ export namespace Models {
     receiptNumber: CodecTypes['pg/text@1']['output'];
     issuedAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
     notes: CodecTypes['pg/text@1']['output'] | null;
+    smsSent: CodecTypes['pg/date-temporal@1']['output'] | null;
+    emailSend: CodecTypes['pg/date-temporal@1']['output'] | null;
     createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
     manager: public_User;
     payment: public_Payment;
@@ -2837,6 +2847,16 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/text@1';
                   readonly nullable: true;
                 };
+                readonly sms_sent: {
+                  readonly nativeType: 'date';
+                  readonly codecId: 'pg/date-temporal@1';
+                  readonly nullable: true;
+                };
+                readonly email_send: {
+                  readonly nativeType: 'date';
+                  readonly codecId: 'pg/date-temporal@1';
+                  readonly nullable: true;
+                };
                 readonly created_at: {
                   readonly nativeType: 'timestamptz';
                   readonly codecId: 'pg/timestamptz-temporal@1';
@@ -3292,6 +3312,17 @@ type ContractBase = Omit<
                 'PAID',
                 'OVERDUE',
                 'CANCELLED',
+              ];
+            };
+            readonly PaymentMethod: {
+              readonly kind: 'valueSet';
+              readonly values: readonly [
+                'CASH',
+                'BANK_TRANSFER',
+                'MPESA',
+                'CARD',
+                'CHEQUE',
+                'OTHER',
               ];
             };
             readonly PaymentStatus: {
@@ -4779,6 +4810,14 @@ type ContractBase = Omit<
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly smsSent: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/date-temporal@1' };
+              };
+              readonly emailSend: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/date-temporal@1' };
+              };
               readonly createdAt: {
                 readonly nullable: false;
                 readonly type: {
@@ -4834,6 +4873,8 @@ type ContractBase = Omit<
                 readonly receiptNumber: { readonly column: 'receipt_number' };
                 readonly issuedAt: { readonly column: 'issued_at' };
                 readonly notes: { readonly column: 'notes' };
+                readonly smsSent: { readonly column: 'sms_sent' };
+                readonly emailSend: { readonly column: 'email_send' };
                 readonly createdAt: { readonly column: 'created_at' };
               };
             };
@@ -5422,6 +5463,17 @@ type ContractBase = Omit<
               { readonly name: 'SUCCESSFUL'; readonly value: 'SUCCESSFUL' },
               { readonly name: 'REVERSED'; readonly value: 'REVERSED' },
               { readonly name: 'FAILED'; readonly value: 'FAILED' },
+            ];
+          };
+          readonly PaymentMethod: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'CASH'; readonly value: 'CASH' },
+              { readonly name: 'BANK_TRANSFER'; readonly value: 'BANK_TRANSFER' },
+              { readonly name: 'MPESA'; readonly value: 'MPESA' },
+              { readonly name: 'CARD'; readonly value: 'CARD' },
+              { readonly name: 'CHEQUE'; readonly value: 'CHEQUE' },
+              { readonly name: 'OTHER'; readonly value: 'OTHER' },
             ];
           };
         };
