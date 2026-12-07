@@ -4,6 +4,7 @@ import {
   IsDateString,
   IsInt,
   IsOptional,
+  IsString,
   Min,
 } from 'class-validator';
 
@@ -25,6 +26,16 @@ export class ListReceiptsDto {
   @IsOptional()
   @IsDateString()
   toDate?: string;
+
+  @ApiProperty({
+    example: 'QHX4910LK7',
+    description:
+      'Search by receipt number or tenant first/last name (partial match)',
+    required: false,
+  })
+  @IsOptional()
+  @IsString()
+  search?: string;
 
   @ApiProperty({
     example: 1,

@@ -12,7 +12,7 @@ import { PaymentStatus } from '@/payments/dto/create-payment.dto';
 import { generateReceiptNumber } from '@/common/utils/receipt-number.util';
 import { money } from '@/common/utils/money.util';
 import { Temporal } from '@js-temporal/polyfill';
-import { and } from '@prisma/orm-postgres/orm-client';
+import { and, or } from '@prisma/orm-postgres/orm-client';
 import Decimal from 'decimal.js';
 
 @Injectable()
@@ -215,30 +215,52 @@ export class ReceiptsService {
 
     const issuedFrom = this.parseDateBound(query.fromDate, false);
     const issuedToExclusive = this.parseDateBound(query.toDate, true);
+    const search = query.search?.trim();
+
+    const searchTenantIds = search
+      ? (
+          await this.prisma.db.orm.public.Tenant.where((tenant) =>
+            and(
+              tenant.managerId.eq(managerId),
+              or(
+                tenant.firstName.ilike(`%${search}%`),
+                tenant.lastName.ilike(`%${search}%`),
+              ),
+            ),
+          ).all()
+        ).map((tenant) => tenant.id)
+      : [];
+
+    const receiptFilters = (receipt: any) =>
+      and(
+        receipt.managerId.eq(managerId),
+        ...(issuedFrom ? [receipt.issuedAt.gte(issuedFrom)] : []),
+        ...(issuedToExclusive ? [receipt.issuedAt.lt(issuedToExclusive)] : []),
+        ...(search
+          ? [
+              or(
+                receipt.receiptNumber.ilike(`%${search}%`),
+                ...(searchTenantIds.length
+                  ? [
+                      receipt.payment.some((payment: any) =>
+                        payment.tenantId.in(searchTenantIds),
+                      ),
+                    ]
+                  : []),
+              ),
+            ]
+          : []),
+      );
 
     const [receipts, total] = await Promise.all([
-      this.prisma.db.orm.public.Receipt.where((receipt) =>
-        and(
-          receipt.managerId.eq(managerId),
-          ...(issuedFrom ? [receipt.issuedAt.gte(issuedFrom)] : []),
-          ...(issuedToExclusive
-            ? [receipt.issuedAt.lt(issuedToExclusive)]
-            : []),
-        ),
-      )
+      this.prisma.db.orm.public.Receipt.where(receiptFilters)
         .orderBy((receipt) => receipt.createdAt.desc())
         .offset(skip)
         .limit(limit)
         .all(),
-      this.prisma.db.orm.public.Receipt.where((receipt) =>
-        and(
-          receipt.managerId.eq(managerId),
-          ...(issuedFrom ? [receipt.issuedAt.gte(issuedFrom)] : []),
-          ...(issuedToExclusive
-            ? [receipt.issuedAt.lt(issuedToExclusive)]
-            : []),
-        ),
-      ).aggregate((aggregate) => ({ total: aggregate.count() })),
+      this.prisma.db.orm.public.Receipt.where(receiptFilters).aggregate(
+        (aggregate) => ({ total: aggregate.count() }),
+      ),
     ]);
 
     const data = await this.getReceiptsByIds(managerId, receipts);
