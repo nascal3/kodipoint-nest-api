@@ -1,5 +1,5 @@
 import {
-  formatAmount,
+  formatCurrency,
   formatDateTime,
   formatPaymentStatus,
   managerFullName,
@@ -114,6 +114,8 @@ export function buildReceiptPdf(
   const statusLabel = formatPaymentStatus(data.payment.status);
   const tone = statusTone(data.payment.status);
   const amountReceived = data.receipt.amount ?? data.payment.amount;
+  const money = (value: string) =>
+    formatCurrency(value, data.property.currency ?? '--');
 
   const propertyAddress = [
     data.property.addressLine1,
@@ -144,7 +146,7 @@ export function buildReceiptPdf(
   const pillY = y + 2;
 
   doc
-    .roundedRect(pillX, pillY, pillW, pillH, pillH / 2)
+    .roundedRect(pillX, pillY, pillW, pillH, 4)
     .fillAndStroke(tone.bg, tone.border);
   doc
     .font('Helvetica-Bold')
@@ -249,21 +251,21 @@ export function buildReceiptPdf(
       lineBreak: false,
     });
 
-  const detailRows: Array<[string, string]> = [
-    ['Issued Date:', formatDateTime(data.receipt.issuedAt)],
-    ['Payment Method:', data.payment.paymentMethod],
-    ['Payment ID:', data.payment.id],
+  const detailRows: Array<[string, string, number]> = [
+    ['Issued Date:', formatDateTime(data.receipt.issuedAt), 10],
+    ['Payment Method:', data.payment.paymentMethod, 10],
+    ['Payment ID:', data.payment.id, 8],
   ];
 
   detailRows.forEach((row, idx) => {
     const rowY = cardY + 30 + idx * 16;
     const rowX = cardRightX + cardPad;
 
-    doc.font('Helvetica-Bold').fontSize(10).fillColor(COLORS.primary);
+    doc.font('Helvetica-Bold').fontSize(row[2]).fillColor(COLORS.primary);
     const labelWidth = doc.widthOfString(row[0]);
     doc.text(row[0], rowX, rowY, { lineBreak: false });
 
-    doc.font('Helvetica').fillColor(COLORS.primary);
+    doc.font('Helvetica').fontSize(row[2]).fillColor(COLORS.primary);
     doc.text(row[1], rowX + labelWidth + 4, rowY, {
       width: cardW - cardPad * 2 - labelWidth - 4,
     });
@@ -280,19 +282,33 @@ export function buildReceiptPdf(
     .roundedRect(left, amountCardY, contentWidth, amountCardH, 5)
     .fillAndStroke(COLORS.card, COLORS.lineStrong);
 
+  const labelHeight = doc
+    .font('Helvetica-Bold')
+    .fontSize(9.5)
+    .heightOfString('TOTAL AMOUNT RECEIVED');
+
   doc
     .font('Helvetica-Bold')
     .fontSize(9.5)
     .fillColor(COLORS.soft)
-    .text('TOTAL AMOUNT RECEIVED', left + 14, amountCardY + amountCardH / 2 - 5, {
-      lineBreak: false,
-    });
+    .text(
+      'TOTAL AMOUNT RECEIVED',
+      left + 14,
+      amountCardY + (amountCardH - labelHeight) / 2,
+      { lineBreak: false },
+    );
+
+  const amountText = money(amountReceived);
+  const amountHeight = doc
+    .font('Helvetica-Bold')
+    .fontSize(20)
+    .heightOfString(amountText);
 
   doc
     .font('Helvetica-Bold')
     .fontSize(20)
     .fillColor(COLORS.green)
-    .text(formatAmount(amountReceived), left, amountCardY + 11, {
+    .text(amountText, left, amountCardY + (amountCardH - amountHeight) / 2, {
       width: contentWidth - 28,
       align: 'right',
       lineBreak: false,
@@ -372,7 +388,7 @@ export function buildReceiptPdf(
     const docRef = `(Ref: ${alloc.invoiceId})`;
     const refLabel =
       alloc.paymentReference ?? data.payment.referenceNumber ?? data.payment.id;
-    const amountLabel = formatAmount(alloc.amount);
+    const amountLabel = money(alloc.amount);
 
     const titleHeight = doc
       .font('Helvetica-Bold')
@@ -448,7 +464,7 @@ export function buildReceiptPdf(
   const acknowledgment =
     `This document serves as an official proof of payment for invoice ` +
     `${data.invoice.invoiceNumber} in the amount of ` +
-    `${formatAmount(amountReceived)} processed via ` +
+    `${money(amountReceived)} processed via ` +
     `${data.payment.paymentMethod}.`;
 
   doc
