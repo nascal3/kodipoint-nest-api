@@ -1,4 +1,11 @@
-import { Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Param,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiOperation,
@@ -10,6 +17,7 @@ import { CurrentUser } from '@/common/decorators/current-user.decorator';
 import { JwtAuthGuard } from '@/common/guards/jwt-auth.guard';
 import * as authenticatedUserType from '@/common/types/authenticated-user.type';
 
+import { ListReceiptsDto } from './dto/list-receipts.dto';
 import { ReceiptsService } from './receipts.service';
 
 @ApiTags('Receipts')
@@ -42,8 +50,11 @@ export class ReceiptsController {
   @ApiOperation({
     summary: 'List manager receipts',
   })
-  findAll(@CurrentUser() user: authenticatedUserType.AuthenticatedUser) {
-    return this.receiptsService.findAll(user.id);
+  findAll(
+    @CurrentUser() user: authenticatedUserType.AuthenticatedUser,
+    @Query() query: ListReceiptsDto,
+  ) {
+    return this.receiptsService.findAll(user.id, query);
   }
 
   @Get('payment/:paymentId')

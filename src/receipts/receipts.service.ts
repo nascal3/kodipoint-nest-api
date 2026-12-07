@@ -6,10 +6,12 @@ import {
 } from '@nestjs/common';
 
 import { DatabaseService } from '@/database/database.service';
+import { ListReceiptsDto } from './dto/list-receipts.dto';
 import { PaymentStatus } from '@/payments/dto/create-payment.dto';
 import { generateReceiptNumber } from '@/common/utils/receipt-number.util';
 import { money } from '@/common/utils/money.util';
 import { Temporal } from '@js-temporal/polyfill';
+import { and } from '@prisma/orm-postgres/orm-client';
 import Decimal from 'decimal.js';
 
 @Injectable()
@@ -185,11 +187,7 @@ export class ReceiptsService {
       throw new NotFoundException('No receipts found for this payment');
     }
 
-    const results = [];
-
-    for (const receipt of receipts) {
-      results.push(await this.getReceiptById(managerId, receipt.id));
-    }
+    const results = await this.getReceiptsByIds(managerId, receipts);
 
     return results;
   }
@@ -197,18 +195,51 @@ export class ReceiptsService {
   /**
    * List receipts owned by the authenticated manager.
    */
-  async findAll(managerId: string) {
-    const receipts = await this.prisma.db.orm.public.Receipt.where({
-      managerId,
-    }).all();
+  async findAll(
+    managerId: string,
+    query: ListReceiptsDto,
+  ): Promise<{
+    data: unknown[];
+    pagination: {
+      page: number;
+      limit: number;
+      total: number;
+      totalPages: number;
+      hasNextPage: boolean;
+      hasPreviousPage: boolean;
+    };
+  }> {
+    const { page, limit } = query;
+    const skip = (page - 1) * limit;
 
-    const results = [];
+    const [receipts, total] = await Promise.all([
+      this.prisma.db.orm.public.Receipt.where({ managerId })
+        .orderBy((receipt) => receipt.createdAt.desc())
+        .offset(skip)
+        .limit(limit)
+        .all(),
+      this.prisma.db.orm.public.Receipt.where({ managerId }).aggregate(
+        (aggregate) => ({ total: aggregate.count() }),
+      ),
+    ]);
 
-    for (const receipt of receipts) {
-      results.push(await this.getReceiptById(managerId, receipt.id));
-    }
+    const data = await this.getReceiptsByIds(managerId, receipts);
 
-    return results;
+    const totalPages = Math.ceil(Number(total.total) / limit);
+    const hasNextPage = page < totalPages;
+    const hasPreviousPage = page > 1;
+
+    return {
+      data,
+      pagination: {
+        page,
+        limit,
+        total: Number(total.total),
+        totalPages,
+        hasNextPage,
+        hasPreviousPage,
+      },
+    };
   }
 
   /**
@@ -226,6 +257,143 @@ export class ReceiptsService {
       property: receipt.property,
       allocations: receipt.allocations,
     };
+  }
+
+  /**
+   * Batch-load receipts with their related records.
+   *
+   * Same hydration shape as getReceiptById() but fetches
+   * each relation once for the whole set instead of per
+   * receipt.
+   */
+  private async getReceiptsByIds(managerId: string, receipts: any[]) {
+    if (!receipts.length) {
+      return [];
+    }
+
+    const paymentIds = [...new Set(receipts.map((r: any) => r.paymentId))];
+    const allocationIds = [
+      ...new Set(
+        receipts
+          .map((r: any) => r.paymentAllocationId)
+          .filter((id: any) => Boolean(id)),
+      ),
+    ];
+
+    const [payments, receiptAllocations, paymentAllocations] =
+      await Promise.all([
+        this.prisma.db.orm.public.Payment.where((payment) =>
+          and(payment.managerId.eq(managerId), payment.id.in(paymentIds)),
+        ).all(),
+        allocationIds.length
+          ? this.prisma.db.orm.public.PaymentAllocation.where((allocation) =>
+              and(
+                allocation.managerId.eq(managerId),
+                allocation.id.in(allocationIds),
+              ),
+            ).all()
+          : [],
+        this.prisma.db.orm.public.PaymentAllocation.where((allocation) =>
+          and(
+            allocation.managerId.eq(managerId),
+            allocation.paymentId.in(paymentIds),
+          ),
+        ).all(),
+      ]);
+
+    const paymentById = new Map(payments.map((p: any) => [p.id, p]));
+    const receiptAllocationById = new Map(
+      receiptAllocations.map((a: any) => [a.id, a]),
+    );
+
+    /*
+     * Receipts linked to an allocation resolve their invoice
+     * through it. Legacy receipts fall back to the invoice the
+     * payment was recorded against.
+     */
+    const invoiceIds = new Set<string>();
+
+    for (const receipt of receipts) {
+      const payment = paymentById.get(receipt.paymentId);
+
+      if (!payment) {
+        throw new NotFoundException('Receipt payment not found');
+      }
+
+      const allocation = receipt.paymentAllocationId
+        ? receiptAllocationById.get(receipt.paymentAllocationId)
+        : null;
+
+      invoiceIds.add(allocation ? allocation.invoiceId : payment.invoiceId);
+    }
+
+    const tenantIds = [...new Set(payments.map((p: any) => p.tenantId))];
+    const propertyIds = [...new Set(payments.map((p: any) => p.propertyId))];
+
+    const [invoices, tenants, properties] = await Promise.all([
+      this.prisma.db.orm.public.Invoice.where((invoice) =>
+        and(invoice.managerId.eq(managerId), invoice.id.in([...invoiceIds])),
+      ).all(),
+      tenantIds.length
+        ? this.prisma.db.orm.public.Tenant.where((tenant) =>
+            and(tenant.managerId.eq(managerId), tenant.id.in(tenantIds)),
+          ).all()
+        : [],
+      propertyIds.length
+        ? this.prisma.db.orm.public.Property.where((property) =>
+            and(
+              property.managerId.eq(managerId),
+              property.id.in(propertyIds),
+            ),
+          ).all()
+        : [],
+    ]);
+
+    const invoiceById = new Map(invoices.map((i: any) => [i.id, i]));
+    const tenantById = new Map(tenants.map((t: any) => [t.id, t]));
+    const propertyById = new Map(properties.map((p: any) => [p.id, p]));
+
+    const allocationsByPaymentId = new Map<string, any[]>();
+    for (const allocation of paymentAllocations) {
+      const existing = allocationsByPaymentId.get(allocation.paymentId) || [];
+      existing.push(allocation);
+      allocationsByPaymentId.set(allocation.paymentId, existing);
+    }
+
+    return receipts.map((receipt: any) => {
+      const payment = paymentById.get(receipt.paymentId);
+      const paymentAllocation = receipt.paymentAllocationId
+        ? (receiptAllocationById.get(receipt.paymentAllocationId) ?? null)
+        : null;
+      const invoiceId = paymentAllocation
+        ? paymentAllocation.invoiceId
+        : payment.invoiceId;
+      const invoice = invoiceById.get(invoiceId);
+      const tenant = tenantById.get(payment.tenantId);
+      const property = propertyById.get(payment.propertyId);
+
+      if (!invoice) {
+        throw new NotFoundException('Receipt invoice not found');
+      }
+
+      if (!tenant) {
+        throw new NotFoundException('Receipt tenant not found');
+      }
+
+      if (!property) {
+        throw new NotFoundException('Receipt property not found');
+      }
+
+      return {
+        ...receipt,
+        payment,
+        paymentAllocation,
+        invoice,
+        tenant,
+        property,
+        allocations: allocationsByPaymentId.get(payment.id) || [],
+      };
+    });
   }
 
   /**
