@@ -446,7 +446,8 @@ export class DocumentsService {
       );
     }
 
-    const message = `Your receipt ${receipt.receiptNumber} from ${manager.firstName} ${manager.lastName} has been sent to your email. Please check your inbox.`;
+    const email = receipt.tenant?.email;
+    const message = `Your receipt ${receipt.receiptNumber} from ${manager.firstName} ${manager.lastName} has been sent to your email${email ? ` (${email})` : ''}. Please check your inbox.`;
 
     await this.queuesService.publishSms({
       to: recipient,
