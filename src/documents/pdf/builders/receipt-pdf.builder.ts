@@ -187,7 +187,7 @@ export function buildReceiptPdf(
     .font('Helvetica-Bold')
     .fontSize(13)
     .fillColor(COLORS.primary)
-    .text(data.receipt.receiptNumber, left, y + 26, {
+    .text(`#${data.receipt.receiptNumber}`, left, y + 26, {
       width: contentWidth,
       align: 'right',
       lineBreak: false,
@@ -556,7 +556,7 @@ export function buildReceiptPdf(
     // footer just inside the bottom margin.
     const footerY = doc.page.maxY() - 12;
     doc.font('Helvetica').fontSize(8).fillColor(COLORS.muted);
-    doc.text(`Official Receipt — ${data.receipt.receiptNumber}`, left, footerY, {
+    doc.text(`Official Receipt — #${data.receipt.receiptNumber}`, left, footerY, {
       width: contentWidth / 2,
       lineBreak: false,
     });
