@@ -84,18 +84,43 @@ function statusTone(status: string) {
     .trim()
     .toUpperCase();
   if (['SUCCESSFUL', 'COMPLETED', 'CONFIRMED'].includes(s)) {
-    return { bg: '#f0fdf4', border: '#bbf7d0', text: '#166533' };
+    return {
+      bg: '#f0fdf4',
+      border: '#bbf7d0',
+      text: '#166533',
+      accent: '#16a34a',
+    };
   }
   if (['FAILED', 'DECLINED'].includes(s)) {
-    return { bg: '#fef2f2', border: '#fecaca', text: '#dc2626' };
+    return {
+      bg: '#fef2f2',
+      border: '#fecaca',
+      text: '#dc2626',
+      accent: '#ef4444',
+    };
   }
   if (['PENDING', 'PROCESSING'].includes(s)) {
-    return { bg: '#fffbeb', border: '#fde68a', text: '#d97706' };
+    return {
+      bg: '#fffbeb',
+      border: '#fde68a',
+      text: '#d97706',
+      accent: '#f59e0b',
+    };
   }
   if (s === 'REVERSED') {
-    return { bg: '#faf5ff', border: '#e9d5ff', text: '#7e22ce' };
+    return {
+      bg: '#faf5ff',
+      border: '#e9d5ff',
+      text: '#7e22ce',
+      accent: '#a855f7',
+    };
   }
-  return { bg: '#f8fafc', border: '#e2e8f0', text: '#475569' };
+  return {
+    bg: '#f8fafc',
+    border: '#e2e8f0',
+    text: '#475569',
+    accent: '#64748b',
+  };
 }
 
 export function buildReceiptPdf(
@@ -281,6 +306,16 @@ export function buildReceiptPdf(
   doc
     .roundedRect(left, amountCardY, contentWidth, amountCardH, 5)
     .fillAndStroke(COLORS.card, COLORS.lineStrong);
+
+  doc
+    .save()
+    .strokeColor(tone.accent)
+    .lineWidth(3)
+    .lineCap('round')
+    .moveTo(left + 1.5, amountCardY + 5)
+    .lineTo(left + 1.5, amountCardY + amountCardH - 5)
+    .stroke()
+    .restore();
 
   const labelHeight = doc
     .font('Helvetica-Bold')
