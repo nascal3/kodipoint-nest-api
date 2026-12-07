@@ -233,7 +233,8 @@ export class DocumentsService {
     }
 
     const email = invoice.tenant?.email;
-    const message = `Your invoice ${invoice.invoiceNumber} from ${manager.firstName} ${manager.lastName} has been sent to your email${email ? ` (${email})` : ''}. Please check your inbox.`;
+    const senderName = manager.organization ?? `${manager.firstName} ${manager.lastName}`;
+    const message = `Your invoice ${invoice.invoiceNumber} from ${senderName} has been sent to your email${email ? ` (${email})` : ''}. Please check your inbox.`;
 
     await this.queuesService.publishSms({
       to: recipient,
@@ -447,7 +448,8 @@ export class DocumentsService {
     }
 
     const email = receipt.tenant?.email;
-    const message = `Your receipt ${receipt.receiptNumber} from ${manager.firstName} ${manager.lastName} has been sent to your email${email ? ` (${email})` : ''}. Please check your inbox.`;
+    const senderName = manager.organization ?? `${manager.firstName} ${manager.lastName}`;
+    const message = `Your receipt ${receipt.receiptNumber} from ${senderName} has been sent to your email${email ? ` (${email})` : ''}. Please check your inbox.`;
 
     await this.queuesService.publishSms({
       to: recipient,
