@@ -413,6 +413,8 @@ model Receipt {
   receiptNumber       String   @unique @map("receipt_number")
   issuedAt            DateTime @map("issued_at")
   notes               String?
+  smsSent       Date?  @map("sms_sent")
+  emailSend     Date?  @map("email_send")
 
   createdAt temporal.createdAt() @map("created_at")
 

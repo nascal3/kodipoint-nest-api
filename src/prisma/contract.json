@@ -2452,6 +2452,13 @@
                   "kind": "scalar"
                 }
               },
+              "emailSend": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/date-temporal@1",
+                  "kind": "scalar"
+                }
+              },
               "id": {
                 "nullable": false,
                 "type": {
@@ -2498,6 +2505,13 @@
                 "nullable": false,
                 "type": {
                   "codecId": "pg/text@1",
+                  "kind": "scalar"
+                }
+              },
+              "smsSent": {
+                "nullable": true,
+                "type": {
+                  "codecId": "pg/date-temporal@1",
                   "kind": "scalar"
                 }
               }
@@ -2560,6 +2574,9 @@
                 "createdAt": {
                   "column": "created_at"
                 },
+                "emailSend": {
+                  "column": "email_send"
+                },
                 "id": {
                   "column": "id"
                 },
@@ -2580,6 +2597,9 @@
                 },
                 "receiptNumber": {
                   "column": "receipt_number"
+                },
+                "smsSent": {
+                  "column": "sms_sent"
                 }
               },
               "namespaceId": "public",
@@ -5140,6 +5160,11 @@
                   "nativeType": "timestamptz",
                   "nullable": false
                 },
+                "email_send": {
+                  "codecId": "pg/date-temporal@1",
+                  "nativeType": "date",
+                  "nullable": true
+                },
                 "id": {
                   "codecId": "pg/uuid@1",
                   "nativeType": "uuid",
@@ -5174,6 +5199,11 @@
                   "codecId": "pg/text@1",
                   "nativeType": "text",
                   "nullable": false
+                },
+                "sms_sent": {
+                  "codecId": "pg/date-temporal@1",
+                  "nativeType": "date",
+                  "nullable": true
                 }
               },
               "foreignKeys": [
@@ -5839,7 +5869,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "7d995feae8a42692e1f6ad13ba96887d16b64cd134e67eda0746453b7446cd7e"
+    "storageHash": "0bda4e8e3572490808b61a4dec19a8566757390fe1c23f5f3747e130ebfd3232"
   },
   "execution": {
     "executionHash": "8e9c983ff78a07252f8d86c07b2c152fd109aba234b96c8b51748afacf5a1756",

@@ -418,6 +418,13 @@ export class DocumentsService {
       `Receipt email queued: receiptId=${receiptId} to=${recipient} managerId=${managerId}`,
     );
 
+    await this.prisma.db.orm.public.Receipt.where({
+      id: receiptId,
+      managerId,
+    }).update({
+      emailSend: Temporal.Now.plainDateISO(),
+    });
+
     return {
       message: 'Receipt email queued successfully',
       to: recipient,
@@ -459,6 +466,13 @@ export class DocumentsService {
     this.logger.log(
       `Receipt SMS queued: receiptId=${receiptId} to=${recipient} managerId=${managerId}`,
     );
+
+    await this.prisma.db.orm.public.Receipt.where({
+      id: receiptId,
+      managerId,
+    }).update({
+      smsSent: Temporal.Now.plainDateISO(),
+    });
 
     return {
       message: 'Receipt SMS notification queued successfully',
