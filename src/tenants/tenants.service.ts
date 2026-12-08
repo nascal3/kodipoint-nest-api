@@ -14,6 +14,8 @@ import { SearchTenantsDto } from './dto/search-tenants.dto';
 import { UpdateTenantDto } from './dto/update-tenant.dto';
 import {TenancyStatus} from "@/tenancies/dto/assign-tenant.dto";
 import {PropertyUnitStatus} from "@/properties/dto/create-property-unit.dto";
+import { InvoiceStatus } from '@/invoices/dto/list-invoices.dto';
+import { InvoiceType } from '@/invoices/dto/create-invoice.dto';
 
 export interface TenantListResponse {
   data: object[];
@@ -101,6 +103,20 @@ export class TenantsService {
             .include('property', (property) => property.select('name', 'currency'))
             .include('unit', (unit) =>
               unit.select('unitNumber', 'propertyUseType', 'marketRent', 'billingFrequency', 'bedroomCount'),
+            )
+            .include('invoices', (invoices) =>
+              invoices
+                .where((invoice) =>
+                  and(
+                    invoice.managerId.eq(managerId),
+                    invoice.type.eq(InvoiceType.DEPOSIT),
+                    invoice.status.neq(InvoiceStatus.DRAFT),
+                    invoice.status.neq(InvoiceStatus.CANCELLED),
+                  ),
+                )
+                .select('totalAmount', 'createdAt')
+                .orderBy((invoice) => invoice.createdAt.desc())
+                .limit(1),
             ),
         )
         .orderBy((tenant) => tenant.createdAt.desc())
@@ -112,8 +128,26 @@ export class TenantsService {
       })),
     ]);
 
+    const dataWithDepositAmounts = data.map((tenant) => ({
+      ...tenant,
+      tenancies: tenant.tenancies.map((tenancy) => {
+        const { invoices, ...tenancyData } = tenancy;
+        const depositInvoice = invoices[0];
+
+        return {
+          ...tenancyData,
+          unit: tenancy.unit
+            ? {
+                ...tenancy.unit,
+                depositAmount: depositInvoice?.totalAmount ?? null,
+              }
+            : tenancy.unit,
+        };
+      }),
+    }));
+
     return {
-      data,
+      data: dataWithDepositAmounts,
       pagination: {
         page,
         limit,
