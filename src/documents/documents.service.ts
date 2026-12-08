@@ -128,6 +128,7 @@ export class DocumentsService {
           totalAmount: invoice.totalAmount,
           amountPaid: invoice.amountPaid,
           balanceDue: invoice.balanceDue,
+          type: invoice.type,
           prepaymentCredit: creditApplied,
           notes: invoice.notes,
         },

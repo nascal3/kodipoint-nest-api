@@ -287,6 +287,12 @@ enum InvoiceStatus {
   OVERDUE
   CANCELLED
 }
+
+enum InvoiceType {
+  RENTAL
+  DEPOSIT
+}
+
 model Invoice {
   id            Uuid    @id @default(uuid())
   managerId     Uuid    @map("manager_id")
@@ -301,6 +307,7 @@ model Invoice {
   amountPaid    Decimal @map("amount_paid")
   balanceDue    Decimal @map("balance_due")
   status        InvoiceStatus
+  type          InvoiceType @default(RENTAL) @map("type")
   notes         String?
   smsSent       Date?  @map("sms_sent")
   emailSend     Date?  @map("email_send")
