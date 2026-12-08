@@ -1,0 +1,289 @@
+[
+  {
+    "id": "column.public.receipts.email_send",
+    "label": "Add column \"email_send\" to \"receipts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "email_send",
+        "table": "receipts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"email_send\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "receipts",
+          "email_send"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"email_send\"",
+        "sql": "ALTER TABLE \"public\".\"receipts\" ADD COLUMN \"email_send\" date"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"email_send\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "receipts",
+          "email_send"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.receipts.sms_sent",
+    "label": "Add column \"sms_sent\" to \"receipts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "sms_sent",
+        "table": "receipts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"sms_sent\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "receipts",
+          "sms_sent"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"sms_sent\"",
+        "sql": "ALTER TABLE \"public\".\"receipts\" ADD COLUMN \"sms_sent\" date"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"sms_sent\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "receipts",
+          "sms_sent"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "column.public.properties.stub",
+    "label": "Add column \"stub\" to \"properties\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "stub",
+        "table": "properties"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"stub\" is missing",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "properties",
+          "stub"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add column \"stub\"",
+        "sql": "ALTER TABLE \"public\".\"properties\" ADD COLUMN \"stub\" text"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"stub\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "properties",
+          "stub"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "data_migration.backfill-properties-stub",
+    "label": "Data transform: backfill-properties-stub",
+    "operationClass": "data",
+    "target": {
+      "id": "postgres"
+    },
+    "precheck": [
+      {
+        "description": "Check backfill-properties-stub has work to do",
+        "sql": "SELECT EXISTS (SELECT \"id\" AS \"id\" FROM \"public\".\"properties\" WHERE \"stub\" IS NULL LIMIT 1) AS ok",
+        "params": []
+      }
+    ],
+    "execute": [
+      {
+        "description": "Run backfill-properties-stub",
+        "sql": "\n            UPDATE \"public\".\"properties\"\n            SET \"stub\" = regexp_replace(lower(btrim(\"name\")), '[[:space:]]+', '', 'g')\n            WHERE \"stub\" IS NULL\n          ",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "Verify backfill-properties-stub resolved all violations",
+        "sql": "SELECT NOT EXISTS (SELECT \"id\" AS \"id\" FROM \"public\".\"properties\" WHERE \"stub\" IS NULL LIMIT 1) AS ok",
+        "params": []
+      }
+    ]
+  },
+  {
+    "id": "alterNullability.setNotNull.properties.stub",
+    "label": "Set NOT NULL on \"properties\".\"stub\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "stub",
+        "table": "properties"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"stub\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "properties",
+          "stub"
+        ]
+      },
+      {
+        "description": "ensure no NULL values in \"stub\"",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"public\".\"properties\" WHERE \"stub\" IS NULL) AS \"result\"",
+        "params": []
+      }
+    ],
+    "execute": [
+      {
+        "description": "set NOT NULL on \"stub\"",
+        "sql": "ALTER TABLE \"public\".\"properties\" ALTER COLUMN \"stub\" SET NOT NULL"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"stub\" is NOT NULL",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3 AND \"is_nullable\" = $4)) AS \"result\"",
+        "params": [
+          "public",
+          "properties",
+          "stub",
+          "NO"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "checkConstraint.payments.payments_payment_method_check_91ad3fc1",
+    "label": "Add check constraint \"payments_payment_method_check_91ad3fc1\" on \"payments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "payments_payment_method_check_91ad3fc1",
+        "table": "payments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"payments_payment_method_check_91ad3fc1\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "payments_payment_method_check_91ad3fc1",
+          "public",
+          "\"public\".\"payments\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add check constraint \"payments_payment_method_check_91ad3fc1\"",
+        "sql": "ALTER TABLE \"public\".\"payments\" ADD CONSTRAINT \"payments_payment_method_check_91ad3fc1\" CHECK (\"payment_method\" IN ('CASH', 'BANK_TRANSFER', 'MPESA', 'CARD', 'CHEQUE', 'OTHER'))"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"payments_payment_method_check_91ad3fc1\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "payments_payment_method_check_91ad3fc1",
+          "public",
+          "\"public\".\"payments\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.properties.properties_manager_id_stub_key",
+    "label": "Add unique constraint on \"properties\" (manager_id, stub)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "properties_manager_id_stub_key",
+        "table": "properties"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"properties_manager_id_stub_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "properties_manager_id_stub_key",
+          "public",
+          "\"public\".\"properties\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"properties_manager_id_stub_key\"",
+        "sql": "ALTER TABLE \"public\".\"properties\" ADD CONSTRAINT \"properties_manager_id_stub_key\" UNIQUE (\"manager_id\", \"stub\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"properties_manager_id_stub_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "properties_manager_id_stub_key",
+          "public",
+          "\"public\".\"properties\""
+        ]
+      }
+    ]
+  }
+]
