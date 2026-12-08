@@ -2,12 +2,14 @@ import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   IsDateString,
+  IsEnum,
   IsOptional,
   IsString,
   IsUUID,
   IsInt,
   Min,
 } from 'class-validator';
+import { InvoiceType } from './create-invoice.dto';
 
 export enum InvoiceStatus {
   DRAFT = 'DRAFT',
@@ -27,6 +29,16 @@ export class ListInvoicesDto {
   @IsOptional()
   @IsString()
   status?: InvoiceStatus;
+
+  @ApiProperty({
+    example: 'DEPOSIT',
+    description: 'Invoice type',
+    required: false,
+    enum: InvoiceType,
+  })
+  @IsOptional()
+  @IsEnum(InvoiceType)
+  type?: InvoiceType;
 
   @ApiProperty({
     example: 'INV-2026-0891',

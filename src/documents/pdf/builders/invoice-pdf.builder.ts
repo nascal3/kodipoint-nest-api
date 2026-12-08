@@ -69,6 +69,7 @@ export interface InvoicePdfData {
     issueDate: Date | string;
     dueDate: Date | string;
     status: string;
+    type?: string;
     subtotal: string;
     totalAmount: string;
     amountPaid: string;
@@ -116,6 +117,8 @@ export function buildInvoicePdf(
   data: InvoicePdfData,
 ): void {
   const { invoice, manager, property } = data;
+  const invoiceTypeLabel =
+    invoice.type === 'DEPOSIT' ? 'Deposit Invoice' : 'Rental Invoice';
   const money = (value: string) =>
     formatCurrency(value, property.currency ?? '--');
   const date = (value: Parameters<typeof formatDate>[0]) =>
@@ -125,7 +128,7 @@ export function buildInvoicePdf(
   const width = right - left;
   const pageTop = doc.page.margins.top;
   const pageBottom = doc.page.height - doc.page.margins.bottom - 6;
-  doc.info.Title = `Rental Invoice - ${invoice.invoiceNumber}`;
+  doc.info.Title = `${invoiceTypeLabel} - ${invoice.invoiceNumber}`;
 
   const useStyle = (style: TextStyle) =>
     doc
@@ -265,6 +268,11 @@ export function buildInvoicePdf(
       style: TEXT.detail,
     },
     { label: 'Due Date: ', value: date(invoice.dueDate), style: TEXT.detail },
+    {
+      label: 'Invoice Type: ',
+      value: invoice.type === 'DEPOSIT' ? 'Deposit' : 'Rental',
+      style: TEXT.detail,
+    },
     { label: 'Reference ID: ', value: invoice.id, style: TEXT.reference },
   ];
   const cardGap = 15;
@@ -423,28 +431,40 @@ export function buildInvoicePdf(
   }
   y += 19;
 
+  const isDepositInvoice = invoice.type === 'DEPOSIT';
   const totals = {
     rent: new Decimal(0),
     charges: new Decimal(0),
     broughtForward: new Decimal(0),
   };
-  for (const item of data.items) {
-    const description = item.description.trim().toLowerCase();
-    if (description === 'monthly rent') {
-      totals.rent = totals.rent.plus(item.totalAmount);
-    } else if (description === 'balance brought forward') {
-      totals.broughtForward = totals.broughtForward.plus(item.totalAmount);
-    } else {
-      totals.charges = totals.charges.plus(item.totalAmount);
+  if (!isDepositInvoice) {
+    for (const item of data.items) {
+      const description = item.description.trim().toLowerCase();
+      if (description === 'monthly rent') {
+        totals.rent = totals.rent.plus(item.totalAmount);
+      } else if (description === 'balance brought forward') {
+        totals.broughtForward = totals.broughtForward.plus(item.totalAmount);
+      } else {
+        totals.charges = totals.charges.plus(item.totalAmount);
+      }
     }
   }
-  const summaryRows = [
-    { label: 'Rent', amount: totals.rent.toFixed(2) },
-    { label: 'Service Charges', amount: totals.charges.toFixed(2) },
-    {
-      label: 'Balance Brought Forward',
-      amount: totals.broughtForward.toFixed(2),
-    },
+  const summaryRows: Array<{
+    label: string;
+    amount: string;
+    style?: TextStyle;
+    divider?: boolean;
+  }> = isDepositInvoice
+    ? []
+    : [
+        { label: 'Rent', amount: totals.rent.toFixed(2) },
+        { label: 'Service Charges', amount: totals.charges.toFixed(2) },
+        {
+          label: 'Balance Brought Forward',
+          amount: totals.broughtForward.toFixed(2),
+        },
+      ];
+  summaryRows.push(
     {
       label: 'Subtotal',
       amount: invoice.subtotal,
@@ -457,7 +477,7 @@ export function buildInvoicePdf(
       style: TEXT.sectionTitle,
     },
     { label: 'Amount Paid', amount: invoice.amountPaid },
-  ];
+  );
   if (
     invoice.prepaymentCredit &&
     !new Decimal(invoice.prepaymentCredit).isZero()
@@ -599,7 +619,7 @@ export function buildInvoicePdf(
     useStyle(TEXT.footer);
     const pageLabel = `Page ${index + 1} of ${count}`;
     doc.text(
-      `Rental Invoice — ${invoice.invoiceNumber}`,
+      `${invoiceTypeLabel} — ${invoice.invoiceNumber}`,
       left,
       footerY + 10,
       { lineBreak: false },

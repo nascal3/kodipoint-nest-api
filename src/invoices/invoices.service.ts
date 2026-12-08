@@ -8,7 +8,8 @@ import {
 
 import { DatabaseService } from '@/database/database.service';
 import { QueuesService } from '@/queues/queues.service';
-import { CreateInvoiceDto } from './dto/create-invoice.dto';
+import { CreateInvoiceDto, InvoiceType } from './dto/create-invoice.dto';
+import { money } from '@/common/utils/money.util';
 import { ListInvoicesDto, InvoiceStatus } from './dto/list-invoices.dto';
 import { TenancyStatus } from '@/tenancies/dto/assign-tenant.dto';
 import { PaymentStatus } from '@/payments/dto/create-payment.dto';
@@ -30,14 +31,23 @@ export class InvoicesService {
 
   async create(managerId: string, dto: CreateInvoiceDto) {
     const { issueDate, dueDate } = this.validateInvoiceDates(dto);
+    const invoiceType = this.resolveInvoiceType(dto);
 
     const result = await this.prisma.db.transaction(async (tx) => {
-      const draft = await this.computeInvoiceDraft(
-        tx,
-        managerId,
-        dto.tenancyId,
-        issueDate,
-      );
+      const draft =
+        invoiceType === InvoiceType.DEPOSIT
+          ? await this.computeDepositInvoiceDraft(
+              tx,
+              managerId,
+              dto.tenancyId,
+              dto,
+            )
+          : await this.computeInvoiceDraft(
+              tx,
+              managerId,
+              dto.tenancyId,
+              issueDate,
+            );
 
       const {
         tenancy,
@@ -73,6 +83,7 @@ export class InvoicesService {
         amountPaid: '0.00',
         balanceDue: '0.00',
         status: InvoiceStatus.DRAFT,
+        type: invoiceType,
         notes: dto.notes,
       });
 
@@ -229,6 +240,22 @@ export class InvoicesService {
     return result;
   }
 
+  private resolveInvoiceType(dto: CreateInvoiceDto) {
+    const invoiceType = dto.type ?? InvoiceType.RENTAL;
+
+    if (invoiceType === InvoiceType.DEPOSIT && !dto.items?.length) {
+      throw new BadRequestException('Deposit invoices require at least one item');
+    }
+
+    if (invoiceType !== InvoiceType.DEPOSIT && dto.items?.length) {
+      throw new BadRequestException(
+        'Custom invoice items are only supported for deposit invoices',
+      );
+    }
+
+    return invoiceType;
+  }
+
   private validateInvoiceDates(dto: CreateInvoiceDto) {
     let issueDate: Temporal.PlainDate;
     let dueDate: Temporal.PlainDate;
@@ -257,21 +284,11 @@ export class InvoicesService {
     return { issueDate, dueDate };
   }
 
-  /**
-   * Compute everything an invoice would contain without
-   * persisting anything. Shared by create() and preview().
-   */
-  private async computeInvoiceDraft(
+  private async computeInvoiceContext(
     client: any,
     managerId: string,
     tenancyId: string,
-    issueDate: Temporal.PlainDate,
   ) {
-    const issueDateEndExclusive = issueDate
-      .add({ days: 1 })
-      .toZonedDateTime('UTC')
-      .toInstant();
-
     /*
      * 1. Find the active tenancy.
      */
@@ -319,7 +336,7 @@ export class InvoicesService {
     }
 
     /*
-     * 4. Load the property unit to get the market rent.
+     * 4. Load the occupied property unit for the tenancy.
      */
     const propertyUnitId = tenancy.propertyUnitId;
     const propertyUnit = propertyUnitId
@@ -336,6 +353,86 @@ export class InvoicesService {
       );
       throw new NotFoundException('Property unit not found or not occupied');
     }
+
+    return { tenancy, property, tenant, propertyUnit };
+  }
+
+  private async computeDepositInvoiceDraft(
+    client: any,
+    managerId: string,
+    tenancyId: string,
+    dto: CreateInvoiceDto,
+  ) {
+    const context = await this.computeInvoiceContext(
+      client,
+      managerId,
+      tenancyId,
+    );
+
+    const invoiceItems = (dto.items ?? []).map((item) => {
+      const description = item.description.trim();
+
+      if (!description) {
+        throw new BadRequestException('Invoice item description is required');
+      }
+
+      const quantity = money(item.quantity ?? 1);
+      const unitAmount = money(item.unitAmount);
+
+      if (
+        !quantity.isFinite() ||
+        !unitAmount.isFinite() ||
+        !quantity.greaterThan(0) ||
+        !unitAmount.greaterThan(0)
+      ) {
+        throw new BadRequestException(
+          'Invoice item quantity and unit amount must be greater than zero',
+        );
+      }
+
+      if (unitAmount.decimalPlaces() > 2) {
+        throw new BadRequestException(
+          'Invoice item unit amount must have at most two decimal places',
+        );
+      }
+
+      return {
+        unitCharge: undefined,
+        description,
+        quantity: quantity.toString(),
+        unitAmount: unitAmount.toFixed(2),
+        totalAmount: quantity.mul(unitAmount).toFixed(2),
+      };
+    });
+
+    return {
+      ...context,
+      charges: [],
+      invoiceItems,
+      balancesToCarryForward: [],
+      balanceBroughtForward: new Decimal(0),
+      rentAmount: new Decimal(0),
+    };
+  }
+
+  /**
+   * Compute everything an invoice would contain without
+   * persisting anything. Shared by create() and preview().
+   */
+  private async computeInvoiceDraft(
+    client: any,
+    managerId: string,
+    tenancyId: string,
+    issueDate: Temporal.PlainDate,
+  ) {
+    const issueDateEndExclusive = issueDate
+      .add({ days: 1 })
+      .toZonedDateTime('UTC')
+      .toInstant();
+
+    const { tenancy, property, tenant, propertyUnit } =
+      await this.computeInvoiceContext(client, managerId, tenancyId);
+    const propertyUnitId = tenancy.propertyUnitId;
 
     /*
      * 5. Load service charges assigned to the tenancy's unit that were effective at the invoice date.
@@ -435,6 +532,7 @@ export class InvoicesService {
       tenantId: tenant.id,
       tenancyId: tenancy.id,
       status: InvoiceStatus.PARTIALLY_PAID,
+      type: InvoiceType.RENTAL,
     }).all();
 
     const balancesToCarryForward: Array<{
@@ -616,13 +714,22 @@ export class InvoicesService {
    */
   async preview(managerId: string, dto: CreateInvoiceDto) {
     const { issueDate } = this.validateInvoiceDates(dto);
+    const invoiceType = this.resolveInvoiceType(dto);
 
-    const draft = await this.computeInvoiceDraft(
-      this.prisma.db,
-      managerId,
-      dto.tenancyId,
-      issueDate,
-    );
+    const draft =
+      invoiceType === InvoiceType.DEPOSIT
+        ? await this.computeDepositInvoiceDraft(
+            this.prisma.db,
+            managerId,
+            dto.tenancyId,
+            dto,
+          )
+        : await this.computeInvoiceDraft(
+            this.prisma.db,
+            managerId,
+            dto.tenancyId,
+            issueDate,
+          );
 
     const subtotal = draft.invoiceItems.reduce(
       (total, item) => total.plus(new Decimal(String(item.totalAmount))),
@@ -682,6 +789,7 @@ export class InvoicesService {
     }, new Decimal(0));
 
     return {
+      type: invoiceType,
       tenancyId: draft.tenancy.id,
       propertyId: draft.property.id,
       tenantId: draft.tenant.id,
@@ -803,6 +911,7 @@ export class InvoicesService {
         and(
           invoice.managerId.eq(managerId),
           ...(query.status ? [invoice.status.eq(query.status)] : []),
+          ...(query.type ? [invoice.type.eq(query.type)] : []),
           ...(query.invoiceNumber
             ? [invoice.invoiceNumber.ilike(`%${query.invoiceNumber}%`)]
             : []),
@@ -833,6 +942,7 @@ export class InvoicesService {
         and(
           invoice.managerId.eq(managerId),
           ...(query.status ? [invoice.status.eq(query.status)] : []),
+          ...(query.type ? [invoice.type.eq(query.type)] : []),
           ...(query.invoiceNumber
             ? [invoice.invoiceNumber.ilike(`%${query.invoiceNumber}%`)]
             : []),

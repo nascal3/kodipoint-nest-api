@@ -9,6 +9,7 @@ import { TotalRentOwedReportDto } from './dto/total-rent-owed-report.dto';
 import { InvoiceTableReportDto } from './dto/invoice-table-report.dto';
 import { InvoiceSummaryReportDto } from './dto/invoice-summary-report.dto';
 import { InvoiceStatus } from '@/invoices/dto/list-invoices.dto';
+import { InvoiceType } from '@/invoices/dto/create-invoice.dto';
 import { ProjectedRentReportDto } from './dto/projected-rent-report.dto';
 import { SortOrder } from './dto/pagination.dto';
 import Decimal from 'decimal.js';
@@ -371,6 +372,7 @@ export class ReportsService {
     const invoices = await this.prisma.db.orm.public.Invoice.where((i) =>
       and(
         i.managerId.eq(managerId),
+        i.type.eq(InvoiceType.RENTAL),
         i.status.in(['ISSUED', 'PARTIALLY_PAID', 'OVERDUE']),
         ...(dto.fromDate
           ? [
@@ -787,6 +789,7 @@ export class ReportsService {
         amountPaid: amountPaid.toFixed(2),
         balanceDue: balanceDue.toFixed(2),
         status: invoice.status,
+        type: invoice.type,
         paymentStatus: balanceDue.isZero()
           ? 'PAID'
           : amountPaid.greaterThan(0)

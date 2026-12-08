@@ -34,7 +34,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'0bda4e8e3572490808b61a4dec19a8566757390fe1c23f5f3747e130ebfd3232'>;
+  StorageHashBase<'19f633e8ea92dcfff74fab749a3311015796703a8e8c56203f3cf2eec8e8ac27'>;
 export type ExecutionHash =
   ExecutionHashBase<'8e9c983ff78a07252f8d86c07b2c152fd109aba234b96c8b51748afacf5a1756'>;
 export type ProfileHash =
@@ -277,6 +277,7 @@ export type FieldOutputTypes = {
       readonly amountPaid: CodecTypes['pg/numeric@1']['output'];
       readonly balanceDue: CodecTypes['pg/numeric@1']['output'];
       readonly status: 'DRAFT' | 'ISSUED' | 'PARTIALLY_PAID' | 'PAID' | 'OVERDUE' | 'CANCELLED';
+      readonly type: 'RENTAL' | 'DEPOSIT';
       readonly notes: CodecTypes['pg/text@1']['output'] | null;
       readonly smsSent: CodecTypes['pg/date-temporal@1']['output'] | null;
       readonly emailSend: CodecTypes['pg/date-temporal@1']['output'] | null;
@@ -494,6 +495,7 @@ export type FieldInputTypes = {
       readonly amountPaid: CodecTypes['pg/numeric@1']['input'];
       readonly balanceDue: CodecTypes['pg/numeric@1']['input'];
       readonly status: 'DRAFT' | 'ISSUED' | 'PARTIALLY_PAID' | 'PAID' | 'OVERDUE' | 'CANCELLED';
+      readonly type: 'RENTAL' | 'DEPOSIT';
       readonly notes: CodecTypes['pg/text@1']['input'] | null;
       readonly smsSent: CodecTypes['pg/date-temporal@1']['input'] | null;
       readonly emailSend: CodecTypes['pg/date-temporal@1']['input'] | null;
@@ -738,6 +740,7 @@ export type StorageColumnTypes = {
       readonly tenancy_id: CodecTypes['pg/uuid@1']['output'];
       readonly tenant_id: CodecTypes['pg/uuid@1']['output'];
       readonly total_amount: CodecTypes['pg/numeric@1']['output'];
+      readonly type: 'RENTAL' | 'DEPOSIT';
       readonly updated_at: CodecTypes['pg/timestamptz-temporal@1']['output'];
     };
     readonly oauth_accounts: {
@@ -955,6 +958,7 @@ export type StorageColumnInputTypes = {
       readonly tenancy_id: CodecTypes['pg/uuid@1']['input'];
       readonly tenant_id: CodecTypes['pg/uuid@1']['input'];
       readonly total_amount: CodecTypes['pg/numeric@1']['input'];
+      readonly type: 'RENTAL' | 'DEPOSIT';
       readonly updated_at: CodecTypes['pg/timestamptz-temporal@1']['input'];
     };
     readonly oauth_accounts: {
@@ -1315,6 +1319,7 @@ export namespace Models {
     amountPaid: CodecTypes['pg/numeric@1']['output'];
     balanceDue: CodecTypes['pg/numeric@1']['output'];
     status: 'DRAFT' | 'ISSUED' | 'PARTIALLY_PAID' | 'PAID' | 'OVERDUE' | 'CANCELLED';
+    type: 'RENTAL' | 'DEPOSIT';
     notes: CodecTypes['pg/text@1']['output'] | null;
     smsSent: CodecTypes['pg/date-temporal@1']['output'] | null;
     emailSend: CodecTypes['pg/date-temporal@1']['output'] | null;
@@ -1901,6 +1906,15 @@ type ContractBase = Omit<
                   readonly nativeType: 'text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: false;
+                };
+                readonly type: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: false;
+                  readonly default: {
+                    readonly kind: 'literal';
+                    readonly value: DefaultLiteralValue<'pg/text@1', 'RENTAL'>;
+                  };
                 };
                 readonly notes: {
                   readonly nativeType: 'text';
@@ -3314,6 +3328,10 @@ type ContractBase = Omit<
                 'CANCELLED',
               ];
             };
+            readonly InvoiceType: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['RENTAL', 'DEPOSIT'];
+            };
             readonly PaymentMethod: {
               readonly kind: 'valueSet';
               readonly values: readonly [
@@ -3623,6 +3641,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
+              readonly type: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly notes: {
                 readonly nullable: true;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -3769,6 +3791,7 @@ type ContractBase = Omit<
                 readonly amountPaid: { readonly column: 'amount_paid' };
                 readonly balanceDue: { readonly column: 'balance_due' };
                 readonly status: { readonly column: 'status' };
+                readonly type: { readonly column: 'type' };
                 readonly notes: { readonly column: 'notes' };
                 readonly smsSent: { readonly column: 'sms_sent' };
                 readonly emailSend: { readonly column: 'email_send' };
@@ -5454,6 +5477,13 @@ type ContractBase = Omit<
               { readonly name: 'PAID'; readonly value: 'PAID' },
               { readonly name: 'OVERDUE'; readonly value: 'OVERDUE' },
               { readonly name: 'CANCELLED'; readonly value: 'CANCELLED' },
+            ];
+          };
+          readonly InvoiceType: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'RENTAL'; readonly value: 'RENTAL' },
+              { readonly name: 'DEPOSIT'; readonly value: 'DEPOSIT' },
             ];
           };
           readonly PaymentStatus: {
