@@ -903,8 +903,43 @@ export class InvoicesService {
       hasPreviousPage: boolean;
     };
   }> {
-    const { page, limit } = query;
+    const {
+      page = 1,
+      limit = 10,
+      sortBy = 'createdAt',
+      sortOrder = 'DESC',
+    } = query;
     const skip = (page - 1) * limit;
+
+    const orderByClause = (invoice: any) => {
+      const field = (() => {
+        switch (sortBy) {
+          case 'createdAt':
+            return invoice.createdAt;
+          case 'updatedAt':
+            return invoice.updatedAt;
+          case 'issueDate':
+            return invoice.issueDate;
+          case 'dueDate':
+            return invoice.dueDate;
+          case 'invoiceNumber':
+            return invoice.invoiceNumber;
+          case 'totalAmount':
+            return invoice.totalAmount;
+          case 'amountPaid':
+            return invoice.amountPaid;
+          case 'balanceDue':
+            return invoice.balanceDue;
+          case 'status':
+            return invoice.status;
+          case 'type':
+            return invoice.type;
+          default:
+            return invoice.createdAt;
+        }
+      })();
+      return sortOrder === 'DESC' ? field.desc() : field.asc();
+    };
 
     const [invoices, total] = await Promise.all([
       this.prisma.db.orm.public.Invoice.where((invoice) =>
@@ -935,6 +970,7 @@ export class InvoicesService {
             : []),
         ),
       )
+        .orderBy(orderByClause)
         .offset(skip)
         .limit(limit)
         .all(),

@@ -1,14 +1,12 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
 import {
   IsDateString,
   IsEnum,
   IsOptional,
   IsString,
   IsUUID,
-  IsInt,
-  Min,
 } from 'class-validator';
+import { PaginationDto } from '@/reports/dto/pagination.dto';
 import { InvoiceType } from './create-invoice.dto';
 
 export enum InvoiceStatus {
@@ -20,7 +18,7 @@ export enum InvoiceStatus {
   CANCELLED = 'CANCELLED',
 }
 
-export class ListInvoicesDto {
+export class ListInvoicesDto extends PaginationDto {
   @ApiProperty({
     example: 'ISSUED',
     description: 'Invoice status',
@@ -85,23 +83,4 @@ export class ListInvoicesDto {
   @IsDateString()
   toDate?: string;
 
-  @ApiProperty({
-    example: 1,
-    description: 'Page number',
-    required: true,
-  })
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  page: number;
-
-  @ApiProperty({
-    example: 10,
-    description: 'Number of items per page',
-    required: true,
-  })
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  limit: number;
 }
