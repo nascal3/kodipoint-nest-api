@@ -39,13 +39,14 @@ export class ListInvoicesDto extends PaginationDto {
   type?: InvoiceType;
 
   @ApiProperty({
-    example: 'INV-2026-0891',
-    description: 'Invoice number (partial match)',
+    example: 'INV-2026',
+    description:
+      'Search by invoice number or tenant first/last name (partial match)',
     required: false,
   })
   @IsOptional()
   @IsString()
-  invoiceNumber?: string;
+  search?: string;
 
   @ApiProperty({
     example: '123e4567-e89b-12d3-a456-426614174000',

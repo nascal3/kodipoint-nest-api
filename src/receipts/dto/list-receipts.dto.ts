@@ -5,6 +5,7 @@ import {
   IsInt,
   IsOptional,
   IsString,
+  IsUUID,
   Min,
 } from 'class-validator';
 
@@ -36,6 +37,16 @@ export class ListReceiptsDto {
   @IsOptional()
   @IsString()
   search?: string;
+
+  @ApiProperty({
+    example: '0b8f7c1e-2d3a-4b5c-9d8e-7f6a5b4c3d2e',
+    description:
+      'Filter receipts by the invoice they are allocated to (allocation invoice, or the payment invoice for unallocated receipts)',
+    required: false,
+  })
+  @IsOptional()
+  @IsUUID()
+  invoiceId?: string;
 
   @ApiProperty({
     example: 1,
