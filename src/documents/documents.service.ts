@@ -15,6 +15,9 @@ import { EmailService } from './email/email.service';
 import { SmsService } from './sms/sms.service';
 import { SendDocumentDto } from './dto/send-document.dto';
 import { SendTenantMessageDto } from './dto/send-tenant-message.dto';
+import { BulkSendTenantMessageDto } from './dto/bulk-send-tenant-message.dto';
+import { BulkSendDocumentsDto } from './dto/bulk-send-documents.dto';
+import { InvoiceDeliveryChannel } from '@/invoices/dto/send-invoice.dto';
 import { buildInvoicePdf } from './pdf/builders/invoice-pdf.builder';
 import { buildReceiptPdf } from './pdf/builders/receipt-pdf.builder';
 import { Temporal } from '@js-temporal/polyfill';
@@ -538,6 +541,207 @@ export class DocumentsService {
     return {
       message: 'Tenant message queued successfully',
       ...results,
+    };
+  }
+
+  /* ============================ BULK ============================ */
+
+  async sendBulkTenantMessage(dto: BulkSendTenantMessageDto) {
+    if (!dto.sendEmail && !dto.sendSms) {
+      this.logger.warn(
+        'Bulk tenant message rejected: no delivery channel enabled',
+      );
+      throw new BadRequestException(
+        'At least one delivery channel (sendEmail or sendSms) must be enabled',
+      );
+    }
+
+    const results = await Promise.allSettled(
+      dto.recipients.map((recipient) =>
+        this.sendTenantMessage({
+          email: recipient.email ?? '',
+          phone: recipient.phone ?? '',
+          sendEmail: dto.sendEmail,
+          sendSms: dto.sendSms,
+          subject: dto.subject,
+          message: dto.message,
+        }),
+      ),
+    );
+
+    const sent: any[] = [];
+    const errors: Array<{ index: number; recipient: any; error: string }> = [];
+
+    results.forEach((result, index) => {
+      if (result.status === 'fulfilled') {
+        sent.push({
+          index,
+          recipient: dto.recipients[index],
+          ...result.value,
+        });
+      } else {
+        errors.push({
+          index,
+          recipient: dto.recipients[index],
+          error:
+            result.reason instanceof Error
+              ? result.reason.message
+              : String(result.reason),
+        });
+      }
+    });
+
+    if (errors.length > 0) {
+      this.logger.warn(
+        `Bulk tenant message: ${sent.length}/${dto.recipients.length} queued, ${errors.length} failed`,
+      );
+    } else {
+      this.logger.log(
+        `Bulk tenant message: ${sent.length} messages queued for ${dto.recipients.length} recipients`,
+      );
+    }
+
+    return {
+      message: 'Bulk tenant messages processed',
+      total: dto.recipients.length,
+      successful: sent.length,
+      failed: errors.length,
+      results: sent,
+      errors,
+    };
+  }
+
+  async bulkSendInvoices(managerId: string, dto: BulkSendDocumentsDto) {
+    const results = await Promise.allSettled(
+      dto.documentIds.map((invoiceId) =>
+        this.invoicesService.queueDelivery(managerId, invoiceId, {
+          channels: dto.channels,
+        }),
+      ),
+    );
+
+    const queued: any[] = [];
+    const errors: Array<{ index: number; invoiceId: string; error: string }> =
+      [];
+
+    results.forEach((result, index) => {
+      if (result.status === 'fulfilled') {
+        queued.push(result.value);
+      } else {
+        errors.push({
+          index,
+          invoiceId: dto.documentIds[index],
+          error:
+            result.reason instanceof Error
+              ? result.reason.message
+              : String(result.reason),
+        });
+      }
+    });
+
+    if (errors.length > 0) {
+      this.logger.warn(
+        `Bulk invoice send: ${queued.length}/${dto.documentIds.length} queued, ${errors.length} failed managerId=${managerId}`,
+      );
+    } else {
+      this.logger.log(
+        `Bulk invoice send: ${queued.length} invoices queued for delivery managerId=${managerId}`,
+      );
+    }
+
+    return {
+      message: 'Bulk invoice delivery processed',
+      total: dto.documentIds.length,
+      successful: queued.length,
+      failed: errors.length,
+      results: queued,
+      errors,
+    };
+  }
+
+  async bulkSendReceipts(managerId: string, dto: BulkSendDocumentsDto) {
+    const results = await Promise.allSettled(
+      dto.documentIds.map(async (receiptId) => {
+        const channelNames: InvoiceDeliveryChannel[] = [];
+        const sends: Promise<any>[] = [];
+
+        if (dto.channels.includes(InvoiceDeliveryChannel.EMAIL)) {
+          channelNames.push(InvoiceDeliveryChannel.EMAIL);
+          sends.push(
+            this.emailReceiptPdf(managerId, receiptId, {} as SendDocumentDto),
+          );
+        }
+
+        if (dto.channels.includes(InvoiceDeliveryChannel.SMS)) {
+          channelNames.push(InvoiceDeliveryChannel.SMS);
+          sends.push(
+            this.smsReceiptPdf(managerId, receiptId, {} as SendDocumentDto),
+          );
+        }
+
+        const channelResults = await Promise.allSettled(sends);
+
+        const channels: Record<string, string> = {};
+        let queuedCount = 0;
+        channelResults.forEach((channelResult, channelIndex) => {
+          const channel = channelNames[channelIndex];
+          if (channelResult.status === 'fulfilled') {
+            channels[channel] = 'QUEUED';
+            queuedCount += 1;
+          } else {
+            channels[channel] =
+              channelResult.reason instanceof Error
+                ? channelResult.reason.message
+                : String(channelResult.reason);
+          }
+        });
+
+        if (queuedCount === 0) {
+          throw new Error(
+            `All channels failed: ${JSON.stringify(channels)}`,
+          );
+        }
+
+        return { receiptId, channels };
+      }),
+    );
+
+    const sent: any[] = [];
+    const errors: Array<{ index: number; receiptId: string; error: string }> =
+      [];
+
+    results.forEach((result, index) => {
+      if (result.status === 'fulfilled') {
+        sent.push(result.value);
+      } else {
+        errors.push({
+          index,
+          receiptId: dto.documentIds[index],
+          error:
+            result.reason instanceof Error
+              ? result.reason.message
+              : String(result.reason),
+        });
+      }
+    });
+
+    if (errors.length > 0) {
+      this.logger.warn(
+        `Bulk receipt send: ${sent.length}/${dto.documentIds.length} queued, ${errors.length} failed managerId=${managerId}`,
+      );
+    } else {
+      this.logger.log(
+        `Bulk receipt send: ${sent.length} receipts queued for delivery managerId=${managerId}`,
+      );
+    }
+
+    return {
+      message: 'Bulk receipt delivery processed',
+      total: dto.documentIds.length,
+      successful: sent.length,
+      failed: errors.length,
+      results: sent,
+      errors,
     };
   }
 

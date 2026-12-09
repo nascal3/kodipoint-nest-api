@@ -22,6 +22,8 @@ import * as authenticatedUserType from '@/common/types/authenticated-user.type';
 import { DocumentsService } from './documents.service';
 import { SendDocumentDto } from './dto/send-document.dto';
 import { SendTenantMessageDto } from './dto/send-tenant-message.dto';
+import { BulkSendTenantMessageDto } from './dto/bulk-send-tenant-message.dto';
+import { BulkSendDocumentsDto } from './dto/bulk-send-documents.dto';
 
 @ApiTags('Documents')
 @ApiBearerAuth('access-token')
@@ -81,6 +83,17 @@ export class DocumentsController {
     return this.documentsService.smsInvoicePdf(user.id, invoiceId, dto);
   }
 
+  @Post('invoices/bulk-send')
+  @ApiOperation({
+    summary: 'Queue bulk invoice PDF delivery by email and/or SMS',
+  })
+  bulkSendInvoices(
+    @CurrentUser() user: authenticatedUserType.AuthenticatedUser,
+    @Body() dto: BulkSendDocumentsDto,
+  ) {
+    return this.documentsService.bulkSendInvoices(user.id, dto);
+  }
+
   /* ========================== RECEIPTS ============================ */
 
   @Get('receipts/:receiptId/pdf')
@@ -131,6 +144,17 @@ export class DocumentsController {
     return this.documentsService.smsReceiptPdf(user.id, receiptId, dto);
   }
 
+  @Post('receipts/bulk-send')
+  @ApiOperation({
+    summary: 'Queue bulk receipt PDF delivery by email and/or SMS',
+  })
+  bulkSendReceipts(
+    @CurrentUser() user: authenticatedUserType.AuthenticatedUser,
+    @Body() dto: BulkSendDocumentsDto,
+  ) {
+    return this.documentsService.bulkSendReceipts(user.id, dto);
+  }
+
   /* ========================== TENANT MESSAGES ============================ */
 
   @Post('send-tenant-message')
@@ -140,5 +164,13 @@ export class DocumentsController {
     @Body() dto: SendTenantMessageDto,
   ) {
     return this.documentsService.sendTenantMessage(dto);
+  }
+
+  @Post('send-tenant-message/bulk')
+  @ApiOperation({
+    summary: 'Send a message to multiple recipients via email, SMS, or both',
+  })
+  sendBulkTenantMessage(@Body() dto: BulkSendTenantMessageDto) {
+    return this.documentsService.sendBulkTenantMessage(dto);
   }
 }

@@ -910,6 +910,21 @@ export class InvoicesService {
       sortOrder = 'DESC',
     } = query;
     const skip = (page - 1) * limit;
+    const search = query.search?.trim();
+
+    const searchTenantIds = search
+      ? (
+          await this.prisma.db.orm.public.Tenant.where((tenant) =>
+            and(
+              tenant.managerId.eq(managerId),
+              or(
+                tenant.firstName.ilike(`%${search}%`),
+                tenant.lastName.ilike(`%${search}%`),
+              ),
+            ),
+          ).all()
+        ).map((tenant) => tenant.id)
+      : [];
 
     const orderByClause = (invoice: any) => {
       const field = (() => {
@@ -941,67 +956,50 @@ export class InvoicesService {
       return sortOrder === 'DESC' ? field.desc() : field.asc();
     };
 
+    const invoiceFilters = (invoice: any) =>
+      and(
+        invoice.managerId.eq(managerId),
+        ...(query.status ? [invoice.status.eq(query.status)] : []),
+        ...(query.type ? [invoice.type.eq(query.type)] : []),
+        ...(search
+          ? [
+              or(
+                invoice.invoiceNumber.ilike(`%${search}%`),
+                ...(searchTenantIds.length
+                  ? [invoice.tenantId.in(searchTenantIds)]
+                  : []),
+              ),
+            ]
+          : []),
+        ...(query.propertyId
+          ? [invoice.propertyId.eq(query.propertyId)]
+          : []),
+        ...(query.tenantId ? [invoice.tenantId.eq(query.tenantId)] : []),
+        ...(query.fromDate
+          ? [
+              invoice.issueDate.gte(
+                Temporal.PlainDate.from(query.fromDate.slice(0, 10)),
+              ),
+            ]
+          : []),
+        ...(query.toDate
+          ? [
+              invoice.issueDate.lte(
+                Temporal.PlainDate.from(query.toDate.slice(0, 10)),
+              ),
+            ]
+          : []),
+      );
+
     const [invoices, total] = await Promise.all([
-      this.prisma.db.orm.public.Invoice.where((invoice) =>
-        and(
-          invoice.managerId.eq(managerId),
-          ...(query.status ? [invoice.status.eq(query.status)] : []),
-          ...(query.type ? [invoice.type.eq(query.type)] : []),
-          ...(query.invoiceNumber
-            ? [invoice.invoiceNumber.ilike(`%${query.invoiceNumber}%`)]
-            : []),
-          ...(query.propertyId
-            ? [invoice.propertyId.eq(query.propertyId)]
-            : []),
-          ...(query.tenantId ? [invoice.tenantId.eq(query.tenantId)] : []),
-          ...(query.fromDate
-            ? [
-                invoice.issueDate.gte(
-                  Temporal.PlainDate.from(query.fromDate.slice(0, 10)),
-                ),
-              ]
-            : []),
-          ...(query.toDate
-            ? [
-                invoice.issueDate.lte(
-                  Temporal.PlainDate.from(query.toDate.slice(0, 10)),
-                ),
-              ]
-            : []),
-        ),
-      )
+      this.prisma.db.orm.public.Invoice.where(invoiceFilters)
         .orderBy(orderByClause)
         .offset(skip)
         .limit(limit)
         .all(),
-      this.prisma.db.orm.public.Invoice.where((invoice) =>
-        and(
-          invoice.managerId.eq(managerId),
-          ...(query.status ? [invoice.status.eq(query.status)] : []),
-          ...(query.type ? [invoice.type.eq(query.type)] : []),
-          ...(query.invoiceNumber
-            ? [invoice.invoiceNumber.ilike(`%${query.invoiceNumber}%`)]
-            : []),
-          ...(query.propertyId
-            ? [invoice.propertyId.eq(query.propertyId)]
-            : []),
-          ...(query.tenantId ? [invoice.tenantId.eq(query.tenantId)] : []),
-          ...(query.fromDate
-            ? [
-                invoice.issueDate.gte(
-                  Temporal.PlainDate.from(query.fromDate.slice(0, 10)),
-                ),
-              ]
-            : []),
-          ...(query.toDate
-            ? [
-                invoice.issueDate.lte(
-                  Temporal.PlainDate.from(query.toDate.slice(0, 10)),
-                ),
-              ]
-            : []),
-        ),
-      ).aggregate((aggregate) => ({ total: aggregate.count() })),
+      this.prisma.db.orm.public.Invoice.where(invoiceFilters).aggregate(
+        (aggregate) => ({ total: aggregate.count() }),
+      ),
     ]);
 
     const invoiceIds = invoices.map((i: any) => i.id);

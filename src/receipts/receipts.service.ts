@@ -231,11 +231,72 @@ export class ReceiptsService {
         ).map((tenant) => tenant.id)
       : [];
 
+    /*
+     * Receipts resolve their invoice through the payment
+     * allocation when present, otherwise through the invoice
+     * the payment was recorded against. Collect both id sets
+     * up front so the receipt filter only needs scalar fields.
+     */
+    let invoiceAllocationIds: string[] = [];
+    let invoicePaymentIds: string[] = [];
+
+    if (query.invoiceId) {
+      const invoiceId = query.invoiceId;
+      const [allocations, invoicePayments] = await Promise.all([
+        this.prisma.db.orm.public.PaymentAllocation.where((allocation) =>
+          and(
+            allocation.managerId.eq(managerId),
+            allocation.invoiceId.eq(invoiceId),
+          ),
+        ).all(),
+        this.prisma.db.orm.public.Payment.where((payment) =>
+          and(
+            payment.managerId.eq(managerId),
+            payment.invoiceId.eq(invoiceId),
+          ),
+        ).all(),
+      ]);
+
+      invoiceAllocationIds = allocations.map((allocation: any) => allocation.id);
+      invoicePaymentIds = invoicePayments.map((payment: any) => payment.id);
+
+      if (!invoiceAllocationIds.length && !invoicePaymentIds.length) {
+        return {
+          data: [],
+          pagination: {
+            page,
+            limit,
+            total: 0,
+            totalPages: 0,
+            hasNextPage: false,
+            hasPreviousPage: page > 1,
+          },
+        };
+      }
+    }
+
     const receiptFilters = (receipt: any) =>
       and(
         receipt.managerId.eq(managerId),
         ...(issuedFrom ? [receipt.issuedAt.gte(issuedFrom)] : []),
         ...(issuedToExclusive ? [receipt.issuedAt.lt(issuedToExclusive)] : []),
+        ...(query.invoiceId
+          ? [
+              or(
+                ...(invoiceAllocationIds.length
+                  ? [receipt.paymentAllocationId.in(invoiceAllocationIds)]
+                  : []),
+                ...(invoicePaymentIds.length
+                  ? [
+                      and(
+                        receipt.paymentAllocationId.isNull(),
+                        receipt.paymentId.in(invoicePaymentIds),
+                      ),
+                    ]
+                  : []),
+              ),
+            ]
+          : []),
         ...(search
           ? [
               or(
