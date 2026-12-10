@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   ConflictException,
   Injectable,
   Logger,
@@ -7,6 +6,7 @@ import {
 } from '@nestjs/common';
 
 import { DatabaseService } from '@/database/database.service';
+import { parseUtcDateBound } from '@/common/utils/date-bound.util';
 import { ListReceiptsDto } from './dto/list-receipts.dto';
 import { PaymentStatus } from '@/payments/dto/create-payment.dto';
 import { generateReceiptNumber } from '@/common/utils/receipt-number.util';
@@ -213,8 +213,8 @@ export class ReceiptsService {
     const { page, limit } = query;
     const skip = (page - 1) * limit;
 
-    const issuedFrom = this.parseDateBound(query.fromDate, false);
-    const issuedToExclusive = this.parseDateBound(query.toDate, true);
+    const issuedFrom = parseUtcDateBound(query.fromDate, false);
+    const issuedToExclusive = parseUtcDateBound(query.toDate, true);
     const search = query.search?.trim();
 
     const searchTenantIds = search
@@ -341,34 +341,6 @@ export class ReceiptsService {
         hasPreviousPage,
       },
     };
-  }
-
-  /**
-   * Convert a YYYY-MM-DD query bound into a UTC instant.
-   *
-   * fromDate maps to the start of that day (inclusive);
-   * toDate maps to the start of the next day so the
-   * comparison can stay exclusive.
-   */
-  private parseDateBound(
-    value: string | undefined,
-    exclusiveNextDay: boolean,
-  ): Temporal.Instant | undefined {
-    if (!value) {
-      return undefined;
-    }
-
-    try {
-      let date = Temporal.PlainDate.from(value.slice(0, 10));
-
-      if (exclusiveNextDay) {
-        date = date.add({ days: 1 });
-      }
-
-      return date.toZonedDateTime('UTC').toInstant();
-    } catch {
-      throw new BadRequestException(`Invalid date: ${value}`);
-    }
   }
 
   /**
