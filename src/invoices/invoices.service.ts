@@ -10,6 +10,7 @@ import { DatabaseService } from '@/database/database.service';
 import { QueuesService } from '@/queues/queues.service';
 import { CreateInvoiceDto, InvoiceType } from './dto/create-invoice.dto';
 import { money } from '@/common/utils/money.util';
+import { tenantNameSearchCondition } from '@/common/utils/tenant-name-search.util';
 import { ListInvoicesDto, InvoiceStatus } from './dto/list-invoices.dto';
 import { TenancyStatus } from '@/tenancies/dto/assign-tenant.dto';
 import { PaymentStatus } from '@/payments/dto/create-payment.dto';
@@ -917,10 +918,7 @@ export class InvoicesService {
           await this.prisma.db.orm.public.Tenant.where((tenant) =>
             and(
               tenant.managerId.eq(managerId),
-              or(
-                tenant.firstName.ilike(`%${search}%`),
-                tenant.lastName.ilike(`%${search}%`),
-              ),
+              tenantNameSearchCondition(tenant, search),
             ),
           ).all()
         ).map((tenant) => tenant.id)

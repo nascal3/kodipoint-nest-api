@@ -8,6 +8,7 @@ import { and, or } from '@prisma/orm-postgres/orm-client';
 
 import { DatabaseService } from '@/database/database.service';
 import { generateStubName } from '@/common/utils/stubs.utils';
+import { tenantNameSearchCondition } from '@/common/utils/tenant-name-search.util';
 import { CreatePropertyDto, PropertyStatus } from './dto/create-property.dto';
 import { UpdatePropertyDto } from './dto/update-property.dto';
 import { ListPropertiesDto } from './dto/list-properties.dto';
@@ -323,26 +324,9 @@ export class PropertiesService {
         if (searchTerm && withSearch) {
           const pattern = `%${searchTerm}%`;
           const searchConditions = [
-            tenant.firstName.ilike(pattern),
-            tenant.lastName.ilike(pattern),
+            tenantNameSearchCondition(tenant, searchTerm),
             tenant.phone.ilike(pattern),
           ];
-          const nameParts = searchTerm.split(/\s+/).filter(Boolean);
-
-          if (nameParts.length > 1) {
-            const [firstName, ...lastNameParts] = nameParts;
-            const lastName = lastNameParts.join(' ');
-            searchConditions.push(
-              and(
-                tenant.firstName.ilike(`%${firstName}%`),
-                tenant.lastName.ilike(`%${lastName}%`),
-              ),
-              and(
-                tenant.lastName.ilike(`%${firstName}%`),
-                tenant.firstName.ilike(`%${lastName}%`),
-              ),
-            );
-          }
 
           const digits = searchTerm.replace(/\D/g, '');
           if (digits.length >= 3 && digits !== searchTerm) {

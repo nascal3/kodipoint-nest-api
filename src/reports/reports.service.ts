@@ -1,6 +1,7 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { and, or } from '@prisma/orm-postgres/orm-client';
 import { DatabaseService } from '@/database/database.service';
+import { tenantNameSearchCondition } from '@/common/utils/tenant-name-search.util';
 import { PropertyIncomeReportDto } from './dto/property-income-report.dto';
 import { PropertyInvoicesReportDto } from './dto/property-invoices-report.dto';
 import { TenantInvoicesReportDto } from './dto/tenant-invoices-report.dto';
@@ -619,10 +620,7 @@ export class ReportsService {
           await this.prisma.db.orm.public.Tenant.where((tenant) =>
             and(
               tenant.managerId.eq(managerId),
-              or(
-                tenant.firstName.ilike(`%${search}%`),
-                tenant.lastName.ilike(`%${search}%`),
-              ),
+              tenantNameSearchCondition(tenant, search),
             ),
           ).all()
         ).map((tenant) => tenant.id)
