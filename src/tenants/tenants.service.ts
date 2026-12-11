@@ -353,7 +353,7 @@ export class TenantsService {
       includeInvoices
         ? this.prisma.db.orm.public.Invoice.where(invoiceFilters)
             .include('invoiceItems', (items) => items.select('description'))
-            .include('property', (property) => property.select('currency'))
+            .include('property', (property) => property.select('name', 'currency'))
             .include('tenancy', (tenancy) => tenancy.select('propertyUnit'))
             .orderBy(invoiceOrderBy)
             .limit(fetchLimit)
@@ -453,7 +453,7 @@ export class TenantsService {
           ),
         )
           .include('invoiceItems', (items) => items.select('description'))
-          .include('property', (property) => property.select('currency'))
+          .include('property', (property) => property.select('name', 'currency'))
           .include('tenancy', (tenancy) => tenancy.select('propertyUnit'))
           .all()
       : [];
@@ -468,6 +468,7 @@ export class TenantsService {
       issuedAt: invoice.issueDate,
       amount: String(invoice.totalAmount),
       currency: invoice.property?.currency ?? null,
+      propertyName: invoice.property?.name ?? null,
       description:
         invoice.invoiceItems.map((item) => item.description).join(', ') ||
         invoice.notes ||
@@ -501,6 +502,7 @@ export class TenantsService {
           issuedAt: receipt.issuedAt,
           amount: String(amount),
           currency: invoice?.property?.currency ?? null,
+          propertyName: invoice?.property?.name ?? null,
           description:
             receipt.notes ??
             payment.notes ??
