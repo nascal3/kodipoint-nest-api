@@ -17,8 +17,13 @@ COPY package.json package-lock.json ./
 RUN npm install --omit=dev --no-audit --no-fund && npm cache clean --force
 
 COPY --from=build /app/dist ./dist
+COPY prisma.config.ts ./
+COPY src/prisma/contract.prisma src/prisma/contract.json src/prisma/contract.d.ts ./src/prisma/
+COPY --chown=node:node migrations ./migrations
+COPY docker-entrypoint.sh ./
+RUN chmod +x docker-entrypoint.sh
 
 USER node
 EXPOSE 3000
 
-CMD ["node", "dist/main.js"]
+CMD ["./docker-entrypoint.sh"]
