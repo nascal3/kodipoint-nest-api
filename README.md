@@ -1,14 +1,11 @@
-# Real Estate Properties Management System
+# KodiPoint: Property Management System
 
 <p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="./kodipoint-logo.png" width="120" alt="Kodipoint Logo" /></a>
+  <a href="#" target="blank"><img src="./kodipoint-logo.png" width="360" alt="Kodipoint Logo" /></a>
 </p>
 
 [circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
 [circleci-url]: https://circleci.com/gh/nestjs/nest
-
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
 
 ## Description
 
