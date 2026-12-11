@@ -21,6 +21,7 @@ import { PropertiesService } from './properties.service';
 import { CreatePropertyDto } from './dto/create-property.dto';
 import { UpdatePropertyDto } from './dto/update-property.dto';
 import { ListPropertiesDto } from './dto/list-properties.dto';
+import { ListPropertyTenantsDto } from './dto/list-property-tenants.dto';
 import * as authenticatedUserType from '../common/types/authenticated-user.type';
 import { JwtAuthGuard } from '@/common/guards/jwt-auth.guard';
 
@@ -61,6 +62,19 @@ export class PropertiesController {
     @CurrentUser() user: authenticatedUserType.AuthenticatedUser,
   ) {
     return this.propertiesService.getPortfolioOccupancy(user.id);
+  }
+
+  @Get(':id/tenants')
+  @ApiOperation({
+    summary: 'List active tenants for a property with pagination and search',
+  })
+  @ApiParam({ name: 'id', example: 'property-uuid' })
+  findTenants(
+    @CurrentUser() user: authenticatedUserType.AuthenticatedUser,
+    @Param('id') propertyId: string,
+    @Query() query: ListPropertyTenantsDto,
+  ) {
+    return this.propertiesService.findTenants(user.id, propertyId, query);
   }
 
   @Get(':id')

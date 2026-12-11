@@ -4,14 +4,16 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { and } from '@prisma/orm-postgres/orm-client';
+import { and, or } from '@prisma/orm-postgres/orm-client';
 
 import { DatabaseService } from '@/database/database.service';
 import { generateStubName } from '@/common/utils/stubs.utils';
 import { CreatePropertyDto, PropertyStatus } from './dto/create-property.dto';
 import { UpdatePropertyDto } from './dto/update-property.dto';
 import { ListPropertiesDto } from './dto/list-properties.dto';
+import { ListPropertyTenantsDto } from './dto/list-property-tenants.dto';
 import {PropertyUnitStatus} from "@/properties/dto/create-property-unit.dto";
+import { TenancyStatus } from '@/tenancies/dto/assign-tenant.dto';
 
 export interface PropertyWithOccupancy {
   id: string;
@@ -292,6 +294,137 @@ export class PropertiesService {
       occupiedUnits,
       totalUnits,
       vacantUnits,
+    };
+  }
+
+  async findTenants(
+    managerId: string,
+    propertyId: string,
+    query: ListPropertyTenantsDto,
+  ) {
+    const property = await this.findOne(managerId, propertyId);
+    const { page = 1, limit = 10 } = query;
+    const offset = (page - 1) * limit;
+    const searchTerm = query.search?.trim();
+
+    const activeTenants = (withSearch = true) =>
+      this.prisma.db.orm.public.Tenant.where({ managerId }).where((tenant) => {
+        const conditions = [
+          tenant.tenancies.some(
+            (tenancy) =>
+              and(
+                tenancy.propertyId.eq(propertyId),
+                tenancy.managerId.eq(managerId),
+                tenancy.status.in([TenancyStatus.ACTIVE, TenancyStatus.NOTICE]),
+              ),
+          ),
+        ];
+
+        if (searchTerm && withSearch) {
+          const pattern = `%${searchTerm}%`;
+          const searchConditions = [
+            tenant.firstName.ilike(pattern),
+            tenant.lastName.ilike(pattern),
+            tenant.phone.ilike(pattern),
+          ];
+          const nameParts = searchTerm.split(/\s+/).filter(Boolean);
+
+          if (nameParts.length > 1) {
+            const [firstName, ...lastNameParts] = nameParts;
+            const lastName = lastNameParts.join(' ');
+            searchConditions.push(
+              and(
+                tenant.firstName.ilike(`%${firstName}%`),
+                tenant.lastName.ilike(`%${lastName}%`),
+              ),
+              and(
+                tenant.lastName.ilike(`%${firstName}%`),
+                tenant.firstName.ilike(`%${lastName}%`),
+              ),
+            );
+          }
+
+          const digits = searchTerm.replace(/\D/g, '');
+          if (digits.length >= 3 && digits !== searchTerm) {
+            searchConditions.push(tenant.phone.ilike(`%${digits}%`));
+          }
+
+          conditions.push(or(...searchConditions));
+        }
+
+        return and(...conditions);
+      });
+
+    const [tenants, total, activeTotal] = await Promise.all([
+      activeTenants()
+        .select('id', 'firstName', 'lastName', 'phone')
+        .include('tenancies', (tenancies) =>
+          tenancies
+            .where((tenancy) =>
+              and(
+                tenancy.propertyId.eq(propertyId),
+                tenancy.managerId.eq(managerId),
+                tenancy.status.in([TenancyStatus.ACTIVE, TenancyStatus.NOTICE]),
+              ),
+            )
+            .select('startDate', 'status')
+            .include('unit', (unit) =>
+              unit.select('unitNumber', 'marketRent'),
+            )
+            .orderBy((tenancy) => tenancy.startDate.desc())
+            .limit(1),
+        )
+        .orderBy((tenant) => tenant.lastName.asc())
+        .orderBy((tenant) => tenant.firstName.asc())
+        .offset(offset)
+        .limit(limit)
+        .all(),
+      activeTenants().aggregate((aggregate) => ({
+        total: aggregate.count(),
+      })),
+      activeTenants(false).aggregate((aggregate) => ({
+        total: aggregate.count(),
+      })),
+    ]);
+
+    const totalCount = Number(total.total);
+    const totalPages = Math.ceil(totalCount / limit);
+    const data = tenants.map((tenant) => {
+      const tenancy = tenant.tenancies[0];
+
+      return {
+        tenantId: tenant.id,
+        firstName: tenant.firstName,
+        lastName: tenant.lastName,
+        phone: tenant.phone,
+        unit: tenancy?.unit?.unitNumber ?? null,
+        movedIn: tenancy?.startDate ?? null,
+        monthlyRent: tenancy?.unit?.marketRent ?? null,
+        status: tenancy?.status ?? null,
+      };
+    });
+
+    return {
+      property: {
+        id: property.id,
+        name: property.name,
+        addressLine1: property.addressLine1,
+        addressLine2: property.addressLine2,
+        city: property.city,
+        state: property.state,
+        postalCode: property.postalCode,
+        currency: property.currency,
+      },
+      activeCount: Number(activeTotal.total),
+      data,
+      pagination: {
+        page,
+        limit,
+        totalCount,
+        totalPages,
+        hasNextPage: page < totalPages,
+        hasPreviousPage: page > 1,
+      },
     };
   }
 
