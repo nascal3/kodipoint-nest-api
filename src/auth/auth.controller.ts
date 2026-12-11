@@ -9,6 +9,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { GoogleOAuthGuard } from '@/auth/guards/google-oauth.guard';
 import { AuthService } from '@/auth/auth.service';
 import { RegisterDto } from '@/auth/dto/register.dto';
@@ -36,18 +37,21 @@ export class AuthController {
   ) {}
 
   @Post('register')
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @ApiOperation({ summary: 'Register a new user account' })
   register(@Body() dto: RegisterDto) {
     return this.authService.register(dto);
   }
 
   @Post('login')
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @ApiOperation({ summary: 'Authenticate user and return access token' })
   login(@Body() dto: LoginDto) {
     return this.authService.login(dto);
   }
 
   @Get('google')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @UseGuards(GoogleOAuthGuard)
   @ApiOperation({ summary: 'Initiate Google OAuth login flow' })
   googleLogin(): void {
@@ -55,6 +59,7 @@ export class AuthController {
   }
 
   @Get('google/redirect')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @UseGuards(GoogleOAuthGuard)
   @ApiOperation({
     summary: 'Handle Google OAuth callback and redirect to frontend',

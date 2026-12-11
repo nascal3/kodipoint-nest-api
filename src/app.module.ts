@@ -1,4 +1,9 @@
 import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
+import { ThrottlerModule } from '@nestjs/throttler';
+
+import { HttpThrottlerGuard } from './common/guards/http-throttler.guard';
+import { RedisThrottlerStorage } from './common/storages/redis-throttler.storage';
 
 import { DatabaseModule } from './database/database.module';
 import { AuthModule } from './auth/auth.module';
@@ -18,6 +23,16 @@ import { HealthModule } from './health/health.module.js';
 
 @Module({
   imports: [
+    ThrottlerModule.forRoot({
+      throttlers: [
+        {
+          name: 'default',
+          ttl: 60_000,
+          limit: 100,
+        },
+      ],
+      storage: new RedisThrottlerStorage(),
+    }),
     DatabaseModule,
     AuthModule,
     UsersModule,
@@ -33,6 +48,12 @@ import { HealthModule } from './health/health.module.js';
     ReportsModule,
     QueuesModule,
     HealthModule,
+  ],
+  providers: [
+    {
+      provide: APP_GUARD,
+      useClass: HttpThrottlerGuard,
+    },
   ],
 })
 export class AppModule {}
