@@ -22,10 +22,24 @@ export class HttpExceptionFilter implements ExceptionFilter {
     const request = context.getRequest<Request>();
 
     const isHttpException = exception instanceof HttpException;
-
     const status = isHttpException
       ? exception.getStatus()
       : HttpStatus.INTERNAL_SERVER_ERROR;
+    const frontendUrl = process.env.FRONTEND_URL;
+    if (
+      frontendUrl &&
+      status === HttpStatus.SERVICE_UNAVAILABLE &&
+      request.method === 'GET' &&
+      /\/auth\/google(?:\/redirect)?\/?$/.test(request.path)
+    ) {
+      const errorUrl = new URL('/auth/error', frontendUrl);
+      errorUrl.searchParams.set(
+        'message',
+        'Google sign-in is temporarily unavailable. Please try again shortly.',
+      );
+      response.redirect(errorUrl.toString());
+      return;
+    }
 
     const exceptionResponse: unknown = isHttpException
       ? exception.getResponse()

@@ -1,4 +1,9 @@
-import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
+import {
+    Injectable,
+    Logger,
+    OnModuleDestroy,
+    ServiceUnavailableException,
+} from '@nestjs/common';
 import { ThrottlerStorage } from '@nestjs/throttler';
 import { ThrottlerStorageRecord } from '@nestjs/throttler/dist/throttler-storage-record.interface';
 import Redis from 'ioredis';
@@ -28,41 +33,51 @@ export class RedisThrottlerStorage
         const recordKey = `throttle:${throttlerName}:${key}`;
         const blockKey = `throttle-block:${throttlerName}:${key}`;
 
-        const results = await this.redis
-            .multi()
-            .incr(recordKey)
-            .pttl(recordKey)
-            .get(blockKey)
-            .pttl(blockKey)
-            .exec();
+        try {
+            const results = await this.redis
+                .multi()
+                .incr(recordKey)
+                .pttl(recordKey)
+                .get(blockKey)
+                .pttl(blockKey)
+                .exec();
 
-        const totalHits = Number(results?.[0]?.[1] ?? 0);
-        const recordTtl = Number(results?.[1]?.[1] ?? -2);
-        const blockValue = results?.[2]?.[1];
-        const blockTtl = Number(results?.[3]?.[1] ?? -2);
+            const totalHits = Number(results?.[0]?.[1] ?? 0);
+            const recordTtl = Number(results?.[1]?.[1] ?? -2);
+            const blockValue = results?.[2]?.[1];
+            const blockTtl = Number(results?.[3]?.[1] ?? -2);
 
-        if (totalHits === 1) {
-            await this.redis.pexpire(recordKey, ttl);
-        }
+            if (totalHits === 1) {
+                await this.redis.pexpire(recordKey, ttl);
+            }
 
-        const isBlocked = blockValue !== null && blockValue !== undefined;
+            const isBlocked = blockValue !== null && blockValue !== undefined;
 
-        if (!isBlocked && totalHits > limit) {
-            await this.redis.set(blockKey, '1', 'PX', blockDuration);
+            if (!isBlocked && totalHits > limit) {
+                await this.redis.set(blockKey, '1', 'PX', blockDuration);
+                return {
+                    totalHits,
+                    timeToExpire: ttl,
+                    isBlocked: true,
+                    timeToBlockExpire: blockDuration,
+                };
+            }
+
             return {
                 totalHits,
-                timeToExpire: ttl,
-                isBlocked: true,
-                timeToBlockExpire: blockDuration,
+                timeToExpire: recordTtl > 0 ? recordTtl : ttl,
+                isBlocked,
+                timeToBlockExpire: isBlocked ? Math.max(0, blockTtl) : 0,
             };
+        } catch (error) {
+            this.logger.error(
+                'Redis throttler storage is unavailable',
+                error instanceof Error ? error.stack : undefined,
+            );
+            throw new ServiceUnavailableException(
+                'Request throttling is temporarily unavailable',
+            );
         }
-
-        return {
-            totalHits,
-            timeToExpire: recordTtl > 0 ? recordTtl : ttl,
-            isBlocked,
-            timeToBlockExpire: isBlocked ? Math.max(0, blockTtl) : 0,
-        };
     }
 
     async onModuleDestroy(): Promise<void> {
