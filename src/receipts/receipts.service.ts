@@ -7,6 +7,7 @@ import {
 
 import { DatabaseService } from '@/database/database.service';
 import { parseUtcDateBound } from '@/common/utils/date-bound.util';
+import { tenantNameSearchCondition } from '@/common/utils/tenant-name-search.util';
 import { ListReceiptsDto } from './dto/list-receipts.dto';
 import { PaymentStatus } from '@/payments/dto/create-payment.dto';
 import { generateReceiptNumber } from '@/common/utils/receipt-number.util';
@@ -222,10 +223,7 @@ export class ReceiptsService {
           await this.prisma.db.orm.public.Tenant.where((tenant) =>
             and(
               tenant.managerId.eq(managerId),
-              or(
-                tenant.firstName.ilike(`%${search}%`),
-                tenant.lastName.ilike(`%${search}%`),
-              ),
+              tenantNameSearchCondition(tenant, search),
             ),
           ).all()
         ).map((tenant) => tenant.id)
