@@ -1,21 +1,34 @@
 import {
   ConflictException,
   Injectable,
+  InternalServerErrorException,
   Logger,
   NotFoundException,
 } from '@nestjs/common';
+import Decimal from 'decimal.js';
 import { Temporal } from '@js-temporal/polyfill';
 import { and, or } from '@prisma/orm-postgres/orm-client';
 
 import { DatabaseService } from '@/database/database.service';
-import {CreateTenantDto, IdentificationDoc, TenantStatus} from './dto/create-tenant.dto';
+import { parseUtcDateBound } from '@/common/utils/date-bound.util';
+import {
+  CreateTenantDto,
+  IdentificationDoc,
+  TenantStatus,
+} from './dto/create-tenant.dto';
 import { ListTenantsDto } from './dto/list-tenants.dto';
 import { SearchTenantsDto } from './dto/search-tenants.dto';
+import {
+  ListTenantDocumentsDto,
+  TenantDocumentOrderBy,
+  TenantDocumentType,
+} from './dto/list-tenant-documents.dto';
 import { UpdateTenantDto } from './dto/update-tenant.dto';
-import {TenancyStatus} from "@/tenancies/dto/assign-tenant.dto";
-import {PropertyUnitStatus} from "@/properties/dto/create-property-unit.dto";
+import { TenancyStatus } from '@/tenancies/dto/assign-tenant.dto';
+import { PropertyUnitStatus } from '@/properties/dto/create-property-unit.dto';
 import { InvoiceStatus } from '@/invoices/dto/list-invoices.dto';
 import { InvoiceType } from '@/invoices/dto/create-invoice.dto';
+import { PaymentStatus } from '@/payments/dto/create-payment.dto';
 
 export interface TenantListResponse {
   data: object[];
@@ -229,6 +242,329 @@ export class TenantsService {
     };
   }
 
+  async listDocuments(
+    managerId: string,
+    tenantId: string,
+    query: ListTenantDocumentsDto,
+  ) {
+    const tenant = await this.prisma.db.orm.public.Tenant.where({
+      id: tenantId,
+      managerId,
+    })
+      .select('id', 'firstName', 'lastName', 'email', 'phone')
+      .first();
+
+    if (!tenant) {
+      this.logger.warn(
+        `Tenant document lookup failed: id=${tenantId} managerId=${managerId} not found`,
+      );
+      throw new NotFoundException('Tenant not found');
+    }
+
+    const {
+      documentType = TenantDocumentType.ALL,
+      orderBy = TenantDocumentOrderBy.CREATED_AT,
+      sortOrder = 'DESC',
+      page = 1,
+      limit = 10,
+    } = query;
+    const documentNumber = query.documentNumber?.trim();
+    const invoiceFromDate = query.fromDate
+      ? Temporal.PlainDate.from(query.fromDate.slice(0, 10))
+      : undefined;
+    const invoiceToDate = query.toDate
+      ? Temporal.PlainDate.from(query.toDate.slice(0, 10))
+      : undefined;
+    const receiptFromDate = parseUtcDateBound(query.fromDate, false);
+    const receiptToDate = parseUtcDateBound(query.toDate, true);
+    const fetchLimit = (page - 1) * limit + limit;
+    const offset = (page - 1) * limit;
+    const includeInvoices = documentType !== TenantDocumentType.RECEIPT;
+    const includeReceipts = documentType !== TenantDocumentType.INVOICE;
+    const descending = sortOrder === 'DESC';
+
+    const invoiceOrderBy = (invoice: any) => {
+      const field =
+        orderBy === TenantDocumentOrderBy.ISSUED_AT
+          ? invoice.issueDate
+          : orderBy === TenantDocumentOrderBy.DOCUMENT_NUMBER
+            ? invoice.invoiceNumber
+            : invoice.createdAt;
+
+      return descending ? field.desc() : field.asc();
+    };
+
+    const receiptOrderBy = (receipt: any) => {
+      const field =
+        orderBy === TenantDocumentOrderBy.ISSUED_AT
+          ? receipt.issuedAt
+          : orderBy === TenantDocumentOrderBy.DOCUMENT_NUMBER
+            ? receipt.receiptNumber
+            : receipt.createdAt;
+
+      return descending ? field.desc() : field.asc();
+    };
+
+    const invoiceFilters = (invoice: any) =>
+      and(
+        invoice.managerId.eq(managerId),
+        invoice.tenantId.eq(tenantId),
+        invoice.status.neq(InvoiceStatus.DRAFT),
+        invoice.status.neq(InvoiceStatus.CANCELLED),
+        ...(documentNumber
+          ? [invoice.invoiceNumber.ilike(`%${documentNumber}%`)]
+          : []),
+        ...(invoiceFromDate ? [invoice.issueDate.gte(invoiceFromDate)] : []),
+        ...(invoiceToDate ? [invoice.issueDate.lte(invoiceToDate)] : []),
+      );
+
+    const receiptFilters = (receipt: any) =>
+      and(
+        receipt.managerId.eq(managerId),
+        receipt.payment.some((payment: any) =>
+          and(payment.managerId.eq(managerId), payment.tenantId.eq(tenantId)),
+        ),
+        ...(documentNumber
+          ? [receipt.receiptNumber.ilike(`%${documentNumber}%`)]
+          : []),
+        ...(receiptFromDate ? [receipt.issuedAt.gte(receiptFromDate)] : []),
+        ...(receiptToDate ? [receipt.issuedAt.lt(receiptToDate)] : []),
+      );
+
+    const today = Temporal.Now.plainDateISO();
+    const invoiceSummaryFilters = (invoice: any) =>
+      and(
+        invoice.managerId.eq(managerId),
+        invoice.tenantId.eq(tenantId),
+        invoice.status.neq(InvoiceStatus.DRAFT),
+        invoice.status.neq(InvoiceStatus.CANCELLED),
+      );
+
+    const [
+      invoices,
+      invoiceCount,
+      receipts,
+      receiptCount,
+      totalInvoiced,
+      totalReceived,
+      pendingNotOverdue,
+      overdueBalance,
+    ] = await Promise.all([
+      includeInvoices
+        ? this.prisma.db.orm.public.Invoice.where(invoiceFilters)
+            .include('invoiceItems', (items) => items.select('description'))
+            .include('property', (property) => property.select('currency'))
+            .include('tenancy', (tenancy) => tenancy.select('propertyUnit'))
+            .orderBy(invoiceOrderBy)
+            .limit(fetchLimit)
+            .all()
+        : Promise.resolve([]),
+      includeInvoices
+        ? this.prisma.db.orm.public.Invoice.where(invoiceFilters).aggregate(
+            (aggregate) => ({ total: aggregate.count() }),
+          )
+        : Promise.resolve({ total: 0 }),
+      includeReceipts
+        ? this.prisma.db.orm.public.Receipt.where(receiptFilters)
+            .include('payment', (payment) =>
+              payment.select(
+                'tenantId',
+                'invoiceId',
+                'amount',
+                'paymentMethod',
+                'referenceNumber',
+                'notes',
+              ),
+            )
+            .include('paymentAllocation', (allocation) =>
+              allocation.select('invoiceId', 'amount'),
+            )
+            .orderBy(receiptOrderBy)
+            .limit(fetchLimit)
+            .all()
+        : Promise.resolve([]),
+      includeReceipts
+        ? this.prisma.db.orm.public.Receipt.where(receiptFilters).aggregate(
+            (aggregate) => ({ total: aggregate.count() }),
+          )
+        : Promise.resolve({ total: 0 }),
+      this.prisma.db.orm.public.Invoice.where(invoiceSummaryFilters).aggregate(
+        (aggregate) => ({ total: aggregate.sum('totalAmount') }),
+      ),
+      this.prisma.db.orm.public.Payment.where((payment) =>
+        and(
+          payment.managerId.eq(managerId),
+          payment.tenantId.eq(tenantId),
+          payment.status.eq(PaymentStatus.SUCCESSFUL),
+        ),
+      ).aggregate((aggregate) => ({ total: aggregate.sum('amount') })),
+      this.prisma.db.orm.public.Invoice.where((invoice) =>
+        and(
+          invoiceSummaryFilters(invoice),
+          invoice.status.in([
+            InvoiceStatus.ISSUED,
+            InvoiceStatus.PARTIALLY_PAID,
+          ]),
+          invoice.balanceDue.gt('0'),
+          invoice.dueDate.gte(today),
+        ),
+      ).aggregate((aggregate) => ({ total: aggregate.sum('balanceDue') })),
+      this.prisma.db.orm.public.Invoice.where((invoice) =>
+        and(
+          invoiceSummaryFilters(invoice),
+          invoice.status.in([
+            InvoiceStatus.ISSUED,
+            InvoiceStatus.PARTIALLY_PAID,
+            InvoiceStatus.OVERDUE,
+          ]),
+          invoice.balanceDue.gt('0'),
+          invoice.dueDate.lt(today),
+        ),
+      ).aggregate((aggregate) => ({ total: aggregate.sum('balanceDue') })),
+    ]);
+
+    const receiptsWithPayments = receipts.map((receipt) => {
+      if (!receipt.payment) {
+        this.logger.error(
+          `Receipt document has no payment: receiptId=${receipt.id} managerId=${managerId}`,
+        );
+        throw new InternalServerErrorException(
+          'Receipt payment data is unavailable',
+        );
+      }
+
+      return { receipt, payment: receipt.payment };
+    });
+
+    const linkedInvoiceIds = [
+      ...new Set(
+        receiptsWithPayments.map(
+          ({ receipt, payment }) =>
+            receipt.paymentAllocation?.invoiceId ?? payment.invoiceId,
+        ),
+      ),
+    ];
+    const linkedInvoices = linkedInvoiceIds.length
+      ? await this.prisma.db.orm.public.Invoice.where((invoice) =>
+          and(
+            invoice.managerId.eq(managerId),
+            invoice.tenantId.eq(tenantId),
+            invoice.id.in(linkedInvoiceIds),
+          ),
+        )
+          .include('invoiceItems', (items) => items.select('description'))
+          .include('property', (property) => property.select('currency'))
+          .include('tenancy', (tenancy) => tenancy.select('propertyUnit'))
+          .all()
+      : [];
+    const linkedInvoicesById = new Map(
+      linkedInvoices.map((invoice) => [invoice.id, invoice]),
+    );
+
+    const invoiceDocuments = invoices.map((invoice) => ({
+      id: invoice.id,
+      documentType: TenantDocumentType.INVOICE,
+      documentNumber: invoice.invoiceNumber,
+      issuedAt: invoice.issueDate,
+      amount: String(invoice.totalAmount),
+      currency: invoice.property?.currency ?? null,
+      description:
+        invoice.invoiceItems.map((item) => item.description).join(', ') ||
+        invoice.notes ||
+        `${invoice.type} invoice`,
+      unit: invoice.tenancy?.propertyUnit ?? null,
+      status:
+        new Decimal(String(invoice.balanceDue)).greaterThan(0) &&
+        Temporal.PlainDate.compare(invoice.dueDate, today) < 0 &&
+        (invoice.status === InvoiceStatus.ISSUED ||
+          invoice.status === InvoiceStatus.PARTIALLY_PAID)
+          ? InvoiceStatus.OVERDUE
+          : invoice.status,
+      dueDate: invoice.dueDate,
+      viewUrl: `/api/v1/invoices/${invoice.id}`,
+      downloadUrl: `/api/v1/documents/invoices/${invoice.id}/pdf`,
+      createdAt: invoice.createdAt,
+    }));
+
+    const receiptDocuments = receiptsWithPayments.map(
+      ({ receipt, payment }) => {
+        const invoiceId =
+          receipt.paymentAllocation?.invoiceId ?? payment.invoiceId;
+        const invoice = linkedInvoicesById.get(invoiceId);
+        const amount =
+          receipt.paymentAllocation?.amount ?? receipt.amount ?? payment.amount;
+
+        return {
+          id: receipt.id,
+          documentType: TenantDocumentType.RECEIPT,
+          documentNumber: receipt.receiptNumber,
+          issuedAt: receipt.issuedAt,
+          amount: String(amount),
+          currency: invoice?.property?.currency ?? null,
+          description:
+            receipt.notes ??
+            payment.notes ??
+            payment.paymentMethod.replaceAll('_', ' '),
+          unit: invoice?.tenancy?.propertyUnit ?? null,
+          status: 'ISSUED',
+          relatedInvoiceNumber: invoice?.invoiceNumber ?? null,
+          paymentMethod: payment.paymentMethod,
+          referenceNumber: payment.referenceNumber,
+          viewUrl: `/api/v1/receipts/${receipt.id}`,
+          downloadUrl: `/api/v1/documents/receipts/${receipt.id}/pdf`,
+          createdAt: receipt.createdAt,
+        };
+      },
+    );
+
+    const allDocuments = [...invoiceDocuments, ...receiptDocuments].sort(
+      (left, right) => {
+        const comparison =
+          orderBy === TenantDocumentOrderBy.DOCUMENT_NUMBER
+            ? left.documentNumber.localeCompare(right.documentNumber)
+            : orderBy === TenantDocumentOrderBy.ISSUED_AT
+              ? new Date(String(left.issuedAt)).getTime() -
+                new Date(String(right.issuedAt)).getTime()
+              : new Date(String(left.createdAt)).getTime() -
+                new Date(String(right.createdAt)).getTime();
+
+        if (comparison !== 0) {
+          return descending ? -comparison : comparison;
+        }
+
+        return (
+          new Date(String(right.createdAt)).getTime() -
+            new Date(String(left.createdAt)).getTime() ||
+          left.documentNumber.localeCompare(right.documentNumber)
+        );
+      },
+    );
+    const data = allDocuments
+      .slice(offset, offset + limit)
+      .map(({ createdAt: _createdAt, ...document }) => document);
+    const totalCount = Number(invoiceCount.total) + Number(receiptCount.total);
+    const totalPages = Math.ceil(totalCount / limit);
+
+    return {
+      tenant,
+      summary: {
+        totalInvoiced: this.formatSummaryAmount(totalInvoiced.total),
+        totalReceived: this.formatSummaryAmount(totalReceived.total),
+        toBePaidNotOverdue: this.formatSummaryAmount(pendingNotOverdue.total),
+        overdueBalance: this.formatSummaryAmount(overdueBalance.total),
+      },
+      data,
+      pagination: {
+        page,
+        limit,
+        totalCount,
+        totalPages,
+        hasNextPage: page < totalPages,
+        hasPreviousPage: page > 1,
+      },
+    };
+  }
+
   async findOne(managerId: string, tenantId: string) {
     const tenant = await this.prisma.db.orm.public.Tenant.where({
       id: tenantId,
@@ -345,5 +681,9 @@ export class TenantsService {
     );
 
     return this.findOne(managerId, tenantId);
+  }
+
+  private formatSummaryAmount(amount: string | null) {
+    return new Decimal(amount ?? 0).toFixed(2);
   }
 }

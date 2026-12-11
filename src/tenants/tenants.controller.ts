@@ -21,6 +21,7 @@ import { TenantsService } from './tenants.service';
 import { CreateTenantDto } from './dto/create-tenant.dto';
 import { UpdateTenantDto } from './dto/update-tenant.dto';
 import { ListTenantsDto } from './dto/list-tenants.dto';
+import { ListTenantDocumentsDto } from './dto/list-tenant-documents.dto';
 import { SearchTenantsDto } from './dto/search-tenants.dto';
 import * as authenticatedUserType from '@/common/types/authenticated-user.type';
 import { JwtAuthGuard } from '@/common/guards/jwt-auth.guard';
@@ -65,6 +66,19 @@ export class TenantsController {
     @Query() query: SearchTenantsDto,
   ) {
     return this.tenantsService.search(user.id, query);
+  }
+
+  @Get(':id/documents')
+  @ApiOperation({
+    summary: "List a tenant's invoices and receipts with document summaries",
+  })
+  @ApiParam({ name: 'id', example: 'tenant-uuid' })
+  listDocuments(
+    @CurrentUser() user: authenticatedUserType.AuthenticatedUser,
+    @Param('id') tenantId: string,
+    @Query() query: ListTenantDocumentsDto,
+  ) {
+    return this.tenantsService.listDocuments(user.id, tenantId, query);
   }
 
   @Get(':id')
