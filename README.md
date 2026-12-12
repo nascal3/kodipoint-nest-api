@@ -85,7 +85,7 @@ $ npm run start:prod
 ```
 
 ## Swagger documentation
-To view the swagger documentation, navigate to http://localhost:3000/docs (locally).
+To view the swagger documentation, navigate to http://localhost:3000/api/docs (locally).
 Your will first have the project running locally.
 
 ## Run tests
