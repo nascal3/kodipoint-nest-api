@@ -16,7 +16,9 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 
+import { Permission } from '@/common/constants/permissions';
 import { CurrentUser } from '@/common/decorators/current-user.decorator';
+import { RequirePermissions } from '@/common/decorators/require-permissions.decorator';
 import { TenantsService } from './tenants.service';
 import { CreateTenantDto } from './dto/create-tenant.dto';
 import { UpdateTenantDto } from './dto/update-tenant.dto';
@@ -37,15 +39,17 @@ export class TenantsController {
   constructor(private readonly tenantsService: TenantsService) {}
 
   @Post()
+  @RequirePermissions(Permission.TENANTS_WRITE)
   @ApiOperation({ summary: 'Create a tenant for the authenticated manager' })
   create(
     @CurrentUser() user: authenticatedUserType.AuthenticatedUser,
     @Body() dto: CreateTenantDto,
   ) {
-    return this.tenantsService.create(user.id, dto);
+    return this.tenantsService.create(user.organizationId, dto);
   }
 
   @Get()
+  @RequirePermissions(Permission.TENANTS_READ)
   @ApiOperation({
     summary: 'List all tenants belonging to the authenticated manager',
   })
@@ -53,10 +57,11 @@ export class TenantsController {
     @CurrentUser() user: authenticatedUserType.AuthenticatedUser,
     @Query() query: ListTenantsDto,
   ) {
-    return this.tenantsService.findAll(user.id, query);
+    return this.tenantsService.findAll(user.organizationId, query);
   }
 
   @Get('search')
+  @RequirePermissions(Permission.TENANTS_READ)
   @ApiOperation({
     summary:
       'Search tenants by first name, last name, or phone (case-insensitive partial match)',
@@ -65,10 +70,11 @@ export class TenantsController {
     @CurrentUser() user: authenticatedUserType.AuthenticatedUser,
     @Query() query: SearchTenantsDto,
   ) {
-    return this.tenantsService.search(user.id, query);
+    return this.tenantsService.search(user.organizationId, query);
   }
 
   @Get(':id/documents')
+  @RequirePermissions(Permission.TENANTS_READ, Permission.DOCUMENTS_READ)
   @ApiOperation({
     summary: "List a tenant's invoices and receipts with document summaries",
   })
@@ -78,10 +84,15 @@ export class TenantsController {
     @Param('id') tenantId: string,
     @Query() query: ListTenantDocumentsDto,
   ) {
-    return this.tenantsService.listDocuments(user.id, tenantId, query);
+    return this.tenantsService.listDocuments(
+      user.organizationId,
+      tenantId,
+      query,
+    );
   }
 
   @Get(':id')
+  @RequirePermissions(Permission.TENANTS_READ)
   @ApiOperation({
     summary: 'Get one tenant belonging to the authenticated manager',
   })
@@ -90,10 +101,11 @@ export class TenantsController {
     @CurrentUser() user: authenticatedUserType.AuthenticatedUser,
     @Param('id') tenantId: string,
   ) {
-    return this.tenantsService.findOne(user.id, tenantId);
+    return this.tenantsService.findOne(user.organizationId, tenantId);
   }
 
   @Patch(':id')
+  @RequirePermissions(Permission.TENANTS_WRITE)
   @ApiOperation({ summary: 'Update tenant details' })
   @ApiParam({ name: 'id', example: 'tenant-uuid' })
   update(
@@ -101,10 +113,11 @@ export class TenantsController {
     @Param('id') tenantId: string,
     @Body() dto: UpdateTenantDto,
   ) {
-    return this.tenantsService.update(user.id, tenantId, dto);
+    return this.tenantsService.update(user.organizationId, tenantId, dto);
   }
 
   @Delete(':id')
+  @RequirePermissions(Permission.TENANTS_WRITE)
   @ApiOperation({
     summary: 'Archive a tenant instead of physically deleting the record',
   })
@@ -113,6 +126,6 @@ export class TenantsController {
     @CurrentUser() user: authenticatedUserType.AuthenticatedUser,
     @Param('id') tenantId: string,
   ) {
-    return this.tenantsService.archive(user.id, tenantId);
+    return this.tenantsService.archive(user.organizationId, tenantId);
   }
 }

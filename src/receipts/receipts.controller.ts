@@ -13,7 +13,9 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 
+import { Permission } from '@/common/constants/permissions';
 import { CurrentUser } from '@/common/decorators/current-user.decorator';
+import { RequirePermissions } from '@/common/decorators/require-permissions.decorator';
 import { JwtAuthGuard } from '@/common/guards/jwt-auth.guard';
 import * as authenticatedUserType from '@/common/types/authenticated-user.type';
 
@@ -31,6 +33,7 @@ export class ReceiptsController {
   constructor(private readonly receiptsService: ReceiptsService) {}
 
   @Post('payment/:paymentId')
+  @RequirePermissions(Permission.RECEIPTS_WRITE)
   @ApiOperation({
     summary: 'Create a receipt for a successful payment',
   })
@@ -43,10 +46,11 @@ export class ReceiptsController {
     @CurrentUser() user: authenticatedUserType.AuthenticatedUser,
     @Param('paymentId') paymentId: string,
   ) {
-    return this.receiptsService.createForPayment(user.id, paymentId);
+    return this.receiptsService.createForPayment(user.organizationId, paymentId);
   }
 
   @Get()
+  @RequirePermissions(Permission.RECEIPTS_READ)
   @ApiOperation({
     summary: 'List manager receipts',
   })
@@ -54,10 +58,11 @@ export class ReceiptsController {
     @CurrentUser() user: authenticatedUserType.AuthenticatedUser,
     @Query() query: ListReceiptsDto,
   ) {
-    return this.receiptsService.findAll(user.id, query);
+    return this.receiptsService.findAll(user.organizationId, query);
   }
 
   @Get('payment/:paymentId')
+  @RequirePermissions(Permission.RECEIPTS_READ)
   @ApiOperation({
     summary: 'Get receipt by payment',
   })
@@ -70,10 +75,11 @@ export class ReceiptsController {
     @CurrentUser() user: authenticatedUserType.AuthenticatedUser,
     @Param('paymentId') paymentId: string,
   ) {
-    return this.receiptsService.findByPayment(user.id, paymentId);
+    return this.receiptsService.findByPayment(user.organizationId, paymentId);
   }
 
   @Get(':id')
+  @RequirePermissions(Permission.RECEIPTS_READ)
   @ApiOperation({
     summary: 'Get one receipt',
   })
@@ -86,6 +92,6 @@ export class ReceiptsController {
     @CurrentUser() user: authenticatedUserType.AuthenticatedUser,
     @Param('id') receiptId: string,
   ) {
-    return this.receiptsService.findOne(user.id, receiptId);
+    return this.receiptsService.findOne(user.organizationId, receiptId);
   }
 }
