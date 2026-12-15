@@ -135,10 +135,6 @@ export class OrganizationsService {
                         lastName: dto.lastName!.trim(),
                         address: dto.address?.trim() ?? '',
                         phone: dto.phone?.trim() ?? '',
-                        organization: organization.name,
-                        billingAddress: organization.billingAddress,
-                        billingEmail: organization.billingEmail,
-                        billingPhone: organization.billingPhone,
                         passwordUpdatedAt: Temporal.Now.instant(),
                     }));
 

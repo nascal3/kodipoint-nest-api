@@ -748,15 +748,30 @@ export class DocumentsService {
   /* ============================ HELPERS ============================ */
 
   private async getManager(managerId: string) {
-    const manager = await this.prisma.db.orm.public.User.where({
+    const organization = await this.prisma.db.orm.public.Organization.where({
       id: managerId,
     }).first();
 
-    if (!manager) {
+    if (!organization) {
       this.logger.warn(`Manager lookup failed: id=${managerId} not found`);
       throw new NotFoundException('Manager not found');
     }
 
-    return manager;
+    const owner = await this.prisma.db.orm.public.User.where({
+      id: organization.ownerId,
+    }).first();
+
+    return {
+      id: organization.id,
+      firstName: owner?.firstName ?? '',
+      lastName: owner?.lastName ?? '',
+      organization: organization.name,
+      email: organization.billingEmail,
+      phone: organization.billingPhone,
+      address: organization.billingAddress,
+      billingEmail: organization.billingEmail,
+      billingPhone: organization.billingPhone,
+      billingAddress: organization.billingAddress,
+    };
   }
 }

@@ -57,17 +57,13 @@ export class AuthService {
           lastName: dto.lastName.trim(),
           address: dto.address.trim(),
           phone: dto.phone.trim(),
-          organization: orgName,
-          billingAddress: dto.address?.trim(),
-          billingEmail: email,
-          billingPhone: dto.phone.trim(),
           passwordUpdatedAt: Temporal.Now.instant(),
         });
 
         const createdOrg = await tx.orm.public.Organization.create({
           name: orgName,
           ownerId: createdUser.id,
-          billingAddress: dto.address?.trim(),
+          billingAddress: dto.address.trim(),
           billingEmail: email,
           billingPhone: dto.phone.trim(),
           status: 'ACTIVE',
@@ -261,10 +257,6 @@ export class AuthService {
         lastName,
         address: '',
         phone: '',
-        organization: orgName,
-        billingAddress: '',
-        billingEmail: email,
-        billingPhone: '',
         passwordUpdatedAt: Temporal.Now.instant(),
       });
 

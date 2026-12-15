@@ -1307,21 +1307,21 @@
           "Organization": {
             "fields": {
               "billingAddress": {
-                "nullable": true,
+                "nullable": false,
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
                 }
               },
               "billingEmail": {
-                "nullable": true,
+                "nullable": false,
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
                 }
               },
               "billingPhone": {
-                "nullable": true,
+                "nullable": false,
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
@@ -3630,27 +3630,6 @@
                   "kind": "scalar"
                 }
               },
-              "billingAddress": {
-                "nullable": true,
-                "type": {
-                  "codecId": "pg/text@1",
-                  "kind": "scalar"
-                }
-              },
-              "billingEmail": {
-                "nullable": true,
-                "type": {
-                  "codecId": "pg/text@1",
-                  "kind": "scalar"
-                }
-              },
-              "billingPhone": {
-                "nullable": true,
-                "type": {
-                  "codecId": "pg/text@1",
-                  "kind": "scalar"
-                }
-              },
               "createdAt": {
                 "nullable": false,
                 "type": {
@@ -3681,13 +3660,6 @@
               },
               "lastName": {
                 "nullable": false,
-                "type": {
-                  "codecId": "pg/text@1",
-                  "kind": "scalar"
-                }
-              },
-              "organization": {
-                "nullable": true,
                 "type": {
                   "codecId": "pg/text@1",
                   "kind": "scalar"
@@ -3794,15 +3766,6 @@
                 "address": {
                   "column": "address"
                 },
-                "billingAddress": {
-                  "column": "billing_address"
-                },
-                "billingEmail": {
-                  "column": "billing_email"
-                },
-                "billingPhone": {
-                  "column": "billing_phone"
-                },
                 "createdAt": {
                   "column": "created_at"
                 },
@@ -3817,9 +3780,6 @@
                 },
                 "lastName": {
                   "column": "last_name"
-                },
-                "organization": {
-                  "column": "organization"
                 },
                 "passwordHash": {
                   "column": "password_hash"
@@ -4835,17 +4795,17 @@
                 "billing_address": {
                   "codecId": "pg/text@1",
                   "nativeType": "text",
-                  "nullable": true
+                  "nullable": false
                 },
                 "billing_email": {
                   "codecId": "pg/text@1",
                   "nativeType": "text",
-                  "nullable": true
+                  "nullable": false
                 },
                 "billing_phone": {
                   "codecId": "pg/text@1",
                   "nativeType": "text",
-                  "nullable": true
+                  "nullable": false
                 },
                 "created_at": {
                   "codecId": "pg/timestamptz-temporal@1",
@@ -6422,21 +6382,6 @@
                   "nativeType": "text",
                   "nullable": false
                 },
-                "billing_address": {
-                  "codecId": "pg/text@1",
-                  "nativeType": "text",
-                  "nullable": true
-                },
-                "billing_email": {
-                  "codecId": "pg/text@1",
-                  "nativeType": "text",
-                  "nullable": true
-                },
-                "billing_phone": {
-                  "codecId": "pg/text@1",
-                  "nativeType": "text",
-                  "nullable": true
-                },
                 "created_at": {
                   "codecId": "pg/timestamptz-temporal@1",
                   "default": {
@@ -6465,11 +6410,6 @@
                   "codecId": "pg/text@1",
                   "nativeType": "text",
                   "nullable": false
-                },
-                "organization": {
-                  "codecId": "pg/text@1",
-                  "nativeType": "text",
-                  "nullable": true
                 },
                 "password_hash": {
                   "codecId": "pg/text@1",
@@ -6651,7 +6591,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "9ebc028c3ec81ccb3fd62e575a1d66f16042f5c8b2cca351d366074c2ebb6bd0"
+    "storageHash": "3388adc86f2415bfe37086f0f1b33fdbcc8a73e1f23f31438f000285e9208338"
   },
   "execution": {
     "executionHash": "f2ac236688d05be67ab041b7518a624cc624cb66d24935f70a026ff54b86e6b8",

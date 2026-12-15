@@ -15,10 +15,6 @@ model User {
   phone             String
   role              String @default("administrator")
   status            UserStatus @default(ACTIVE)
-  organization      String?
-  billingPhone      String? @map("billing_phone")
-  billingEmail      String? @map("billing_email")
-  billingAddress    String? @map("billing_address")
   passwordUpdatedAt DateTime @map("password_updated_at")
 
   createdAt temporal.createdAt() @map("created_at")
@@ -39,9 +35,9 @@ model Organization {
   id             Uuid               @id @default(uuid())
   name           String
   ownerId        Uuid               @map("owner_id")
-  billingPhone   String?            @map("billing_phone")
-  billingEmail   String?            @map("billing_email")
-  billingAddress String?            @map("billing_address")
+  billingPhone   String             @map("billing_phone")
+  billingEmail   String             @map("billing_email")
+  billingAddress String             @map("billing_address")
   status         OrganizationStatus @default(ACTIVE)
 
   createdAt temporal.createdAt() @map("created_at")

@@ -44,42 +44,4 @@ export class UpdateProfileDto {
   })
   @IsPhoneNumber()
   phone: string;
-
-  @ApiProperty({
-    description: 'The billing address that will show on the invoice/receipt',
-    example: 'P.O Box 12345 00400 Kiambu',
-    required: false,
-  })
-  @IsString()
-  @IsOptional()
-  billingAddress: string;
-
-  @ApiProperty({
-    description: 'The billing email that will show on the invoice/receipt',
-    example: 'john.doe@example.com',
-    required: false,
-  })
-  @IsString()
-  @IsOptional()
-  billingEmail: string;
-
-  @ApiProperty({
-    description: 'The billing phone number that will show on the invoice/receipt',
-    example: '+254728762763',
-    required: false,
-  })
-  @IsString()
-  @IsOptional()
-  @IsPhoneNumber()
-  billingPhone?: string;
-
-  @ApiProperty({
-    description:
-      'The organization/agency name that will show on the invoice/receipt',
-    example: 'Kodipoint Agency',
-    required: false,
-  })
-  @IsString()
-  @IsOptional()
-  organization: string;
 }
