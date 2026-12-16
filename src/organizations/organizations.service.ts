@@ -73,8 +73,18 @@ export class OrganizationsService {
         return organization;
     }
 
-    async updateOrganization(organizationId: string, dto: UpdateOrganizationDto) {
+    async updateOrganization(
+        organizationId: string,
+        userId: string,
+        dto: UpdateOrganizationDto,
+    ) {
         const organization = await this.getCurrentOrganization(organizationId);
+
+        if (organization.ownerId !== userId) {
+            throw new ForbiddenException(
+                'Only organization owners can update organization details',
+            );
+        }
 
         const data: {
             name?: string;

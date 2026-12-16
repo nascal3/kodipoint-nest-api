@@ -63,7 +63,7 @@ export class OrganizationsController {
     @RequirePermissions(Permission.ORGANIZATIONS_MANAGE)
     @ApiOperation({
         summary:
-            'Update the current organization profile, office address, and billing details',
+            'Update the current organization profile, office address, and billing details (owner only)',
     })
     updateCurrentOrganization(
         @CurrentUser() user: authenticatedUserType.AuthenticatedUser,
@@ -71,6 +71,7 @@ export class OrganizationsController {
     ) {
         return this.organizationsService.updateOrganization(
             user.organizationId,
+            user.id,
             dto,
         );
     }
