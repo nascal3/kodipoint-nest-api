@@ -9,12 +9,15 @@ import { TotalRentOwedReportDto } from './dto/total-rent-owed-report.dto';
 import { InvoiceTableReportDto } from './dto/invoice-table-report.dto';
 import { InvoiceSummaryReportDto } from './dto/invoice-summary-report.dto';
 import { ProjectedRentReportDto } from './dto/projected-rent-report.dto';
+import { Permission } from '@/common/constants/permissions';
 import { JwtAuthGuard } from '@/common/guards/jwt-auth.guard';
 import { CurrentUser } from '@/common/decorators/current-user.decorator';
+import { RequirePermissions } from '@/common/decorators/require-permissions.decorator';
 
 @ApiTags('reports')
 @Controller('reports')
 @UseGuards(JwtAuthGuard)
+@RequirePermissions(Permission.REPORTS_READ)
 @ApiBearerAuth()
 export class ReportsController {
   constructor(private readonly reportsService: ReportsService) {}
@@ -24,7 +27,7 @@ export class ReportsController {
     summary: 'Track income over a property over a given period of time',
   })
   getPropertyIncomeReport(
-    @CurrentUser('id') managerId: string,
+    @CurrentUser('organizationId') managerId: string,
     @Query() dto: PropertyIncomeReportDto,
   ) {
     return this.reportsService.getPropertyIncomeReport(managerId, dto);
@@ -35,7 +38,7 @@ export class ReportsController {
     summary: 'View invoices issued for a property vs the ones paid',
   })
   getPropertyInvoicesReport(
-    @CurrentUser('id') managerId: string,
+    @CurrentUser('organizationId') managerId: string,
     @Query() dto: PropertyInvoicesReportDto,
   ) {
     return this.reportsService.getPropertyInvoicesReport(managerId, dto);
@@ -46,7 +49,7 @@ export class ReportsController {
     summary: 'View invoices issued to a tenant vs the ones paid',
   })
   getTenantInvoicesReport(
-    @CurrentUser('id') managerId: string,
+    @CurrentUser('organizationId') managerId: string,
     @Query() dto: TenantInvoicesReportDto,
   ) {
     return this.reportsService.getTenantInvoicesReport(managerId, dto);
@@ -57,7 +60,7 @@ export class ReportsController {
     summary: 'Track income of all properties over a given period of time',
   })
   getAllPropertiesIncomeReport(
-    @CurrentUser('id') managerId: string,
+    @CurrentUser('organizationId') managerId: string,
     @Query() dto: AllPropertiesIncomeReportDto,
   ) {
     return this.reportsService.getAllPropertiesIncomeReport(managerId, dto);
@@ -69,7 +72,7 @@ export class ReportsController {
       'Track how much money is owed in rent overall on all properties over a given period of time',
   })
   getTotalRentOwedReport(
-    @CurrentUser('id') managerId: string,
+    @CurrentUser('organizationId') managerId: string,
     @Query() dto: TotalRentOwedReportDto,
   ) {
     return this.reportsService.getTotalRentOwedReport(managerId, dto);
@@ -81,7 +84,7 @@ export class ReportsController {
       'Get aggregated invoice KPIs (invoiced, collected, unpaid) for a period',
   })
   getInvoiceSummaryReport(
-    @CurrentUser('id') managerId: string,
+    @CurrentUser('organizationId') managerId: string,
     @Query() dto: InvoiceSummaryReportDto,
   ) {
     return this.reportsService.getInvoiceSummaryReport(managerId, dto);
@@ -92,7 +95,7 @@ export class ReportsController {
     summary: 'List invoices with payment details for the invoice table',
   })
   getInvoiceTableReport(
-    @CurrentUser('id') managerId: string,
+    @CurrentUser('organizationId') managerId: string,
     @Query() dto: InvoiceTableReportDto,
   ) {
     return this.reportsService.getInvoiceTableReport(managerId, dto);
@@ -103,7 +106,7 @@ export class ReportsController {
     summary: 'Get projected monthly rent based on all occupied units',
   })
   getProjectedRentReport(
-    @CurrentUser('id') managerId: string,
+    @CurrentUser('organizationId') managerId: string,
     @Query() dto: ProjectedRentReportDto,
   ) {
     return this.reportsService.getProjectedRentReport(managerId, dto);

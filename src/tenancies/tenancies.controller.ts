@@ -15,7 +15,9 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 
+import { Permission } from '@/common/constants/permissions';
 import { CurrentUser } from '@/common/decorators/current-user.decorator';
+import { RequirePermissions } from '@/common/decorators/require-permissions.decorator';
 import { TenanciesService } from './tenancies.service';
 import { AssignTenantDto } from './dto/assign-tenant.dto';
 import { ListTenanciesDto } from './dto/list-tenancies.dto';
@@ -35,34 +37,38 @@ export class TenanciesController {
   constructor(private readonly tenanciesService: TenanciesService) {}
 
   @Post()
+  @RequirePermissions(Permission.TENANCIES_WRITE)
   @ApiOperation({ summary: 'Assign a tenant to a property unit' })
   assign(
     @CurrentUser() user: authenticatedUserType.AuthenticatedUser,
     @Body() dto: AssignTenantDto,
   ) {
-    return this.tenanciesService.assign(user.id, dto);
+    return this.tenanciesService.assign(user.organizationId, dto);
   }
 
   @Get()
+  @RequirePermissions(Permission.TENANCIES_READ)
   @ApiOperation({ summary: 'List active and historical tenancies' })
   findAll(
     @CurrentUser() user: authenticatedUserType.AuthenticatedUser,
     @Query() query: ListTenanciesDto,
   ) {
-    return this.tenanciesService.findAll(user.id, query);
+    return this.tenanciesService.findAll(user.organizationId, query);
   }
 
   @Get(':id')
+  @RequirePermissions(Permission.TENANCIES_READ)
   @ApiOperation({ summary: 'Get a single tenancy' })
   @ApiParam({ name: 'id', example: 'tenancy-uuid' })
   findOne(
     @CurrentUser() user: authenticatedUserType.AuthenticatedUser,
     @Param('id') tenancyId: string,
   ) {
-    return this.tenanciesService.findOne(user.id, tenancyId);
+    return this.tenanciesService.findOne(user.organizationId, tenancyId);
   }
 
   @Patch(':id/notes')
+  @RequirePermissions(Permission.TENANCIES_WRITE)
   @ApiOperation({ summary: 'Update the notes of a tenancy' })
   @ApiParam({ name: 'id', example: 'tenancy-uuid' })
   updateNotes(
@@ -70,10 +76,15 @@ export class TenanciesController {
     @Param('id') tenancyId: string,
     @Body() dto: UpdateTenancyNotesDto,
   ) {
-    return this.tenanciesService.updateNotes(user.id, tenancyId, dto.notes);
+    return this.tenanciesService.updateNotes(
+      user.organizationId,
+      tenancyId,
+      dto.notes,
+    );
   }
 
   @Patch(':id/unassign')
+  @RequirePermissions(Permission.TENANCIES_WRITE)
   @ApiOperation({ summary: 'End an active tenancy' })
   @ApiParam({ name: 'id', example: 'tenancy-uuid' })
   unassign(
@@ -82,7 +93,7 @@ export class TenanciesController {
     @Body() dto: UnassignTenantDto,
   ) {
     return this.tenanciesService.unassign(
-      user.id,
+      user.organizationId,
       tenancyId,
       dto.endDate,
     );

@@ -1,6 +1,7 @@
 export type AuthenticatedUser = {
-  id: string;
-  email: string;
-  firstName?: string;
-  lastName?: string;
+    id: string;
+    email: string;
+    organizationId: string;
+    firstName?: string;
+    lastName?: string;
 };

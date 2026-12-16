@@ -16,6 +16,7 @@ import { RegisterDto } from '@/auth/dto/register.dto';
 import { LoginDto } from '@/auth/dto/login.dto';
 import { ConfigService } from '@nestjs/config';
 import type { Request, Response } from 'express';
+import { Public } from '@/common/decorators/public.decorator';
 
 interface GoogleAuthenticatedUser {
   googleId: string;
@@ -26,6 +27,7 @@ interface GoogleAuthenticatedUser {
 }
 
 @ApiTags('Auth')
+@Public()
 @Controller({
   path: 'auth',
   version: '1',

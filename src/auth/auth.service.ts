@@ -15,8 +15,9 @@ import { RegisterDto } from './dto/register.dto';
 import { Temporal } from '@js-temporal/polyfill';
 
 type JwtPayload = {
-  sub: string;
-  email: string;
+    sub: string;
+    email: string;
+    orgId: string;
 };
 
 @Injectable()
@@ -46,25 +47,47 @@ export class AuthService {
 
     const passwordHash = await argon2.hash(dto.password);
 
-    const user = await this.prisma.db.orm.public.User.create({
-      email,
-      passwordHash,
-      firstName: dto.firstName.trim(),
-      lastName: dto.lastName.trim(),
-      address: dto.address.trim(),
-      phone: dto.phone.trim(),
-      organization: `${dto.firstName.trim()} ${dto.lastName.trim()}`,
-      billingAddress: dto.address?.trim(),
-      billingEmail: email,
-      billingPhone: dto.phone.trim(),
-      passwordUpdatedAt: Temporal.Now.instant(),
-    });
+    const { user, organization } = await this.prisma.db.transaction(
+      async (tx) => {
+        const orgName = `${dto.firstName.trim()} ${dto.lastName.trim()}`;
+        const createdUser = await tx.orm.public.User.create({
+          email,
+          passwordHash,
+          firstName: dto.firstName.trim(),
+          lastName: dto.lastName.trim(),
+          address: dto.address.trim(),
+          phone: dto.phone.trim(),
+          passwordUpdatedAt: Temporal.Now.instant(),
+        });
 
-    this.logger.log(`User registered: id=${user.id} email=${user.email}`);
+        const createdOrg = await tx.orm.public.Organization.create({
+          name: orgName,
+          ownerId: createdUser.id,
+          billingAddress: dto.address.trim(),
+          billingEmail: email,
+          billingPhone: dto.phone.trim(),
+          status: 'ACTIVE',
+        });
+
+        await tx.orm.public.OrganizationMember.create({
+          organizationId: createdOrg.id,
+          userId: createdUser.id,
+          isOwner: true,
+          status: 'ACTIVE',
+        });
+
+        return { user: createdUser, organization: createdOrg };
+      },
+    );
+
+    this.logger.log(
+      `User registered: id=${user.id} email=${user.email} orgId=${organization.id}`,
+    );
 
     return {
       user: this.toSafeUser(user),
-      ...this.createTokens(user.id, user.email),
+      organizationId: organization.id,
+      ...this.createTokens(user.id, user.email, organization.id),
     };
   }
 
@@ -107,22 +130,44 @@ export class AuthService {
    */
   async login(dto: LoginDto) {
     const user = await this.validateUser(dto.email, dto.password);
+    const organizationId = await this.resolvePrimaryOrganizationId(user.id);
 
-    this.logger.log(`User logged in: id=${user.id} email=${user.email}`);
+    this.logger.log(
+      `User logged in: id=${user.id} email=${user.email} orgId=${organizationId}`,
+    );
 
     return {
       user: this.toSafeUser(user),
-      ...this.createTokens(user.id, user.email),
+      organizationId,
+      ...this.createTokens(user.id, user.email, organizationId),
     };
+  }
+
+  private async resolvePrimaryOrganizationId(userId: string): Promise<string> {
+    const membership = await this.prisma.db.orm.public.OrganizationMember
+      .where({
+        userId,
+        status: 'ACTIVE',
+      })
+      .first();
+
+    if (!membership) {
+      throw new UnauthorizedException(
+        'No active organization membership found for this account',
+      );
+    }
+
+    return membership.organizationId;
   }
 
   /**
    * Create the JWT payload and access token.
    */
-  private createTokens(userId: string, email: string) {
+  private createTokens(userId: string, email: string, orgId: string) {
     const payload: JwtPayload = {
       sub: userId,
       email,
+      orgId,
     };
 
     const expiresIn = this.configService.get<string>('JWT_EXPIRES_IN', '15m');
@@ -203,25 +248,41 @@ export class AuthService {
       require('node:crypto').randomBytes(32).toString('hex'),
     );
 
-    const user = await this.prisma.db.orm.public.User.create({
-      email,
-      passwordHash,
-      firstName,
-      lastName,
-      address: '',
-      phone: '',
-      organization: `${firstName} ${lastName}`,
-      billingAddress: '',
-      billingEmail: email,
-      billingPhone: '',
-      passwordUpdatedAt: Temporal.Now.instant(),
-    });
+    const user = await this.prisma.db.transaction(async (tx) => {
+      const orgName = `${firstName} ${lastName}`.trim() || email;
+      const createdUser = await tx.orm.public.User.create({
+        email,
+        passwordHash,
+        firstName,
+        lastName,
+        address: '',
+        phone: '',
+        passwordUpdatedAt: Temporal.Now.instant(),
+      });
 
-    // 4. Link the new user to the Google account.
-    await this.prisma.db.orm.public.OAuthAccount.create({
-      userId: user.id,
-      provider: 'google',
-      providerAccountId: profile.googleId,
+      const createdOrg = await tx.orm.public.Organization.create({
+        name: orgName,
+        ownerId: createdUser.id,
+        billingAddress: '',
+        billingEmail: email,
+        billingPhone: '',
+        status: 'ACTIVE',
+      });
+
+      await tx.orm.public.OrganizationMember.create({
+        organizationId: createdOrg.id,
+        userId: createdUser.id,
+        isOwner: true,
+        status: 'ACTIVE',
+      });
+
+      await tx.orm.public.OAuthAccount.create({
+        userId: createdUser.id,
+        provider: 'google',
+        providerAccountId: profile.googleId,
+      });
+
+      return createdUser;
     });
 
     this.logger.log(`User registered via Google OAuth: id=${user.id} email=${email}`);
@@ -240,10 +301,12 @@ export class AuthService {
     picture?: string;
   }) {
     const user = await this.validateGoogleUser(profile);
+    const organizationId = await this.resolvePrimaryOrganizationId(user.id);
 
     return {
       user: this.toSafeUser(user),
-      ...this.createTokens(user.id, user.email),
+      organizationId,
+      ...this.createTokens(user.id, user.email, organizationId),
     };
   }
 

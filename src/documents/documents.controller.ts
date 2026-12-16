@@ -15,7 +15,9 @@ import {
 } from '@nestjs/swagger';
 import type { Response } from 'express';
 
+import { Permission } from '@/common/constants/permissions';
 import { CurrentUser } from '@/common/decorators/current-user.decorator';
+import { RequirePermissions } from '@/common/decorators/require-permissions.decorator';
 import { JwtAuthGuard } from '@/common/guards/jwt-auth.guard';
 import * as authenticatedUserType from '@/common/types/authenticated-user.type';
 
@@ -38,6 +40,7 @@ export class DocumentsController {
   /* ========================== INVOICES ============================ */
 
   @Get('invoices/:invoiceId/pdf')
+  @RequirePermissions(Permission.DOCUMENTS_READ)
   @ApiOperation({ summary: 'Download an invoice PDF' })
   @ApiParam({ name: 'invoiceId', example: 'invoice-uuid' })
   async downloadInvoicePdf(
@@ -47,7 +50,7 @@ export class DocumentsController {
     @Res() res: Response,
   ): Promise<void> {
     const doc = await this.documentsService.generateInvoicePdf(
-      user.id,
+      user.organizationId,
       invoiceId,
     );
 
@@ -60,6 +63,7 @@ export class DocumentsController {
   }
 
   @Post('invoices/:invoiceId/pdf/email')
+  @RequirePermissions(Permission.DOCUMENTS_WRITE)
   @ApiOperation({ summary: 'Email an invoice PDF to the tenant' })
   @ApiParam({ name: 'invoiceId', example: 'invoice-uuid' })
   emailInvoicePdf(
@@ -67,10 +71,11 @@ export class DocumentsController {
     @Param('invoiceId') invoiceId: string,
     @Body() dto: SendDocumentDto,
   ) {
-    return this.documentsService.emailInvoicePdf(user.id, invoiceId, dto);
+    return this.documentsService.emailInvoicePdf(user.organizationId, invoiceId, dto);
   }
 
   @Post('invoices/:invoiceId/pdf/sms')
+  @RequirePermissions(Permission.DOCUMENTS_WRITE)
   @ApiOperation({
     summary: 'Send SMS notification about an invoice PDF to the tenant',
   })
@@ -80,10 +85,11 @@ export class DocumentsController {
     @Param('invoiceId') invoiceId: string,
     @Body() dto: SendDocumentDto,
   ) {
-    return this.documentsService.smsInvoicePdf(user.id, invoiceId, dto);
+    return this.documentsService.smsInvoicePdf(user.organizationId, invoiceId, dto);
   }
 
   @Post('invoices/bulk-send')
+  @RequirePermissions(Permission.DOCUMENTS_WRITE)
   @ApiOperation({
     summary: 'Queue bulk invoice PDF delivery by email and/or SMS',
   })
@@ -91,12 +97,13 @@ export class DocumentsController {
     @CurrentUser() user: authenticatedUserType.AuthenticatedUser,
     @Body() dto: BulkSendDocumentsDto,
   ) {
-    return this.documentsService.bulkSendInvoices(user.id, dto);
+    return this.documentsService.bulkSendInvoices(user.organizationId, dto);
   }
 
   /* ========================== RECEIPTS ============================ */
 
   @Get('receipts/:receiptId/pdf')
+  @RequirePermissions(Permission.DOCUMENTS_READ)
   @ApiOperation({ summary: 'Download a receipt PDF' })
   @ApiParam({ name: 'receiptId', example: 'receipt-uuid' })
   async downloadReceiptPdf(
@@ -106,7 +113,7 @@ export class DocumentsController {
     @Res() res: Response,
   ): Promise<void> {
     const doc = await this.documentsService.generateReceiptPdf(
-      user.id,
+      user.organizationId,
       receiptId,
     );
 
@@ -119,6 +126,7 @@ export class DocumentsController {
   }
 
   @Post('receipts/:receiptId/pdf/email')
+  @RequirePermissions(Permission.DOCUMENTS_WRITE)
   @ApiOperation({ summary: 'Email a receipt PDF to the tenant' })
   @ApiParam({ name: 'receiptId', example: 'receipt-uuid' })
   emailReceiptPdf(
@@ -127,10 +135,11 @@ export class DocumentsController {
     @Param('receiptId') receiptId: string,
     @Body() dto: SendDocumentDto,
   ) {
-    return this.documentsService.emailReceiptPdf(user.id, receiptId, dto);
+    return this.documentsService.emailReceiptPdf(user.organizationId, receiptId, dto);
   }
 
   @Post('receipts/:receiptId/pdf/sms')
+  @RequirePermissions(Permission.DOCUMENTS_WRITE)
   @ApiOperation({
     summary: 'Send SMS notification about a receipt PDF to the tenant',
   })
@@ -141,10 +150,11 @@ export class DocumentsController {
     @Param('receiptId') receiptId: string,
     @Body() dto: SendDocumentDto,
   ) {
-    return this.documentsService.smsReceiptPdf(user.id, receiptId, dto);
+    return this.documentsService.smsReceiptPdf(user.organizationId, receiptId, dto);
   }
 
   @Post('receipts/bulk-send')
+  @RequirePermissions(Permission.DOCUMENTS_WRITE)
   @ApiOperation({
     summary: 'Queue bulk receipt PDF delivery by email and/or SMS',
   })
@@ -152,12 +162,13 @@ export class DocumentsController {
     @CurrentUser() user: authenticatedUserType.AuthenticatedUser,
     @Body() dto: BulkSendDocumentsDto,
   ) {
-    return this.documentsService.bulkSendReceipts(user.id, dto);
+    return this.documentsService.bulkSendReceipts(user.organizationId, dto);
   }
 
   /* ========================== TENANT MESSAGES ============================ */
 
   @Post('send-tenant-message')
+  @RequirePermissions(Permission.DOCUMENTS_WRITE)
   @ApiOperation({ summary: 'Send a message to a tenant via email, SMS, or both' })
   sendTenantMessage(
     @CurrentUser() user: authenticatedUserType.AuthenticatedUser,
@@ -167,6 +178,7 @@ export class DocumentsController {
   }
 
   @Post('send-tenant-message/bulk')
+  @RequirePermissions(Permission.DOCUMENTS_WRITE)
   @ApiOperation({
     summary: 'Send a message to multiple recipients via email, SMS, or both',
   })

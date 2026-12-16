@@ -15,29 +15,90 @@ model User {
   phone             String
   role              String @default("administrator")
   status            UserStatus @default(ACTIVE)
-  organization      String?
-  billingPhone      String? @map("billing_phone")
-  billingEmail      String? @map("billing_email")
-  billingAddress    String? @map("billing_address")
   passwordUpdatedAt DateTime @map("password_updated_at")
 
   createdAt temporal.createdAt() @map("created_at")
   updatedAt temporal.updatedAt() @map("updated_at")
 
-  properties      Property[]
-  propertyCharges PropertyCharge[]
-  propertyUnits   PropertyUnit[]
-  tenants         Tenant[]
-  tenancies       Tenancy[]
-  invoices        Invoice[]
-  payments        Payment[]
-  receipts        Receipt[]
-
-  invoiceBalanceTransfers InvoiceBalanceTransfer[]
-  paymentAllocations      PaymentAllocation[]
-  oauthAccounts           OAuthAccount[]
+  ownedOrganizations Organization[]       @relation("OrganizationOwner")
+  memberships        OrganizationMember[]
+  oauthAccounts      OAuthAccount[]
 
   @@map("users")
+}
+
+enum OrganizationStatus {
+  ACTIVE
+  INACTIVE
+}
+model Organization {
+  id             Uuid               @id @default(uuid())
+  name           String
+  ownerId        Uuid               @map("owner_id")
+  officeAddress  String?            @map("office_address")
+  billingPhone   String             @map("billing_phone")
+  billingEmail   String             @map("billing_email")
+  billingAddress String             @map("billing_address")
+  status         OrganizationStatus @default(ACTIVE)
+
+  createdAt temporal.createdAt() @map("created_at")
+  updatedAt temporal.updatedAt() @map("updated_at")
+
+  owner   User                 @relation("OrganizationOwner", fields: [ownerId], references: [id])
+  members OrganizationMember[]
+
+  properties              Property[]
+  propertyCharges         PropertyCharge[]
+  propertyUnits           PropertyUnit[]
+  tenants                 Tenant[]
+  tenancies               Tenancy[]
+  invoices                Invoice[]
+  payments                Payment[]
+  receipts                Receipt[]
+  invoiceBalanceTransfers InvoiceBalanceTransfer[]
+  paymentAllocations      PaymentAllocation[]
+
+  @@index([ownerId])
+  @@map("organizations")
+}
+
+
+enum OrganizationMemberStatus {
+  ACTIVE
+  INACTIVE
+}
+model OrganizationMember {
+  id             Uuid                     @id @default(uuid())
+  organizationId Uuid                     @map("organization_id")
+  userId         Uuid                     @map("user_id")
+  isOwner        Boolean                  @default(false) @map("is_owner")
+  status         OrganizationMemberStatus @default(ACTIVE)
+
+  createdAt temporal.createdAt() @map("created_at")
+  updatedAt temporal.updatedAt() @map("updated_at")
+
+  organization Organization                   @relation(fields: [organizationId], references: [id])
+  user         User                           @relation(fields: [userId], references: [id])
+  permissions  OrganizationMemberPermission[]
+
+  @@unique([organizationId, userId])
+  @@index([organizationId])
+  @@index([userId])
+  @@map("organization_members")
+}
+
+model OrganizationMemberPermission {
+  id         Uuid   @id @default(uuid())
+  memberId   Uuid   @map("member_id")
+  permission String
+
+  createdAt temporal.createdAt() @map("created_at")
+
+  member OrganizationMember @relation(fields: [memberId], references: [id])
+
+  @@unique([memberId, permission])
+  @@index([memberId])
+  @@map("organization_member_permissions")
 }
 
 model OAuthAccount {
@@ -112,8 +173,8 @@ model Property {
   createdAt temporal.createdAt() @map("created_at")
   updatedAt temporal.updatedAt() @map("updated_at")
 
-  manager  User     @relation(fields: [managerId], references: [id])
-  country Country  @relation(fields: [countryId], references: [id])
+  manager  Organization @relation(fields: [managerId], references: [id])
+  country  Country      @relation(fields: [countryId], references: [id])
 
   propertyCharges PropertyCharge[]
   propertyUnits   PropertyUnit[]
@@ -140,8 +201,8 @@ model PropertyCharge {
   createdAt temporal.createdAt() @map("created_at")
   updatedAt temporal.updatedAt() @map("updated_at")
 
-  manager  User     @relation(fields: [managerId], references: [id])
-  property Property @relation(fields: [propertyId], references: [id])
+  manager  Organization @relation(fields: [managerId], references: [id])
+  property Property     @relation(fields: [propertyId], references: [id])
 
   unitCharges  PropertyUnitCharge[]
 
@@ -180,8 +241,8 @@ model PropertyUnit {
   createdAt temporal.createdAt() @map("created_at")
   updatedAt temporal.updatedAt() @map("updated_at")
 
-  manager  User     @relation(fields: [managerId], references: [id])
-  property Property @relation(fields: [propertyId], references: [id])
+  manager  Organization @relation(fields: [managerId], references: [id])
+  property Property     @relation(fields: [propertyId], references: [id])
 
   tenancies   Tenancy[]
   unitCharges PropertyUnitCharge[]
@@ -232,7 +293,7 @@ model Tenant {
   createdAt temporal.createdAt() @map("created_at")
   updatedAt temporal.updatedAt() @map("updated_at")
 
-  manager User @relation(fields: [managerId], references: [id])
+  manager Organization @relation(fields: [managerId], references: [id])
 
   tenancies Tenancy[]
   invoices  Invoice[]
@@ -265,7 +326,7 @@ model Tenancy {
   createdAt temporal.createdAt() @map("created_at")
   updatedAt temporal.updatedAt() @map("updated_at")
 
-  manager       User          @relation(fields: [managerId], references: [id])
+  manager       Organization  @relation(fields: [managerId], references: [id])
   property      Property      @relation(fields: [propertyId], references: [id])
   unit          PropertyUnit  @relation(fields: [propertyUnitId], references: [id])
   tenant        Tenant        @relation(fields: [tenantId], references: [id])
@@ -315,8 +376,8 @@ model Invoice {
   createdAt temporal.createdAt() @map("created_at")
   updatedAt temporal.updatedAt() @map("updated_at")
 
-  manager  User     @relation(fields: [managerId], references: [id])
-  property Property @relation(fields: [propertyId], references: [id])
+  manager  Organization @relation(fields: [managerId], references: [id])
+  property Property     @relation(fields: [propertyId], references: [id])
   tenancy  Tenancy  @relation(fields: [tenancyId], references: [id])
   tenant   Tenant   @relation(fields: [tenantId], references: [id])
 
@@ -394,8 +455,8 @@ model Payment {
   createdAt temporal.createdAt() @map("created_at")
   updatedAt temporal.updatedAt() @map("updated_at")
 
-  manager  User     @relation(fields: [managerId], references: [id])
-  property Property @relation(fields: [propertyId], references: [id])
+  manager  Organization @relation(fields: [managerId], references: [id])
+  property Property     @relation(fields: [propertyId], references: [id])
   invoice  Invoice  @relation(fields: [invoiceId], references: [id])
   tenant   Tenant   @relation(fields: [tenantId], references: [id])
 
@@ -425,7 +486,7 @@ model Receipt {
 
   createdAt temporal.createdAt() @map("created_at")
 
-  manager           User              @relation(fields: [managerId], references: [id])
+  manager           Organization      @relation(fields: [managerId], references: [id])
   payment           Payment           @relation(fields: [paymentId], references: [id])
   paymentAllocation PaymentAllocation? @relation(fields: [paymentAllocationId], references: [id])
 
@@ -444,7 +505,7 @@ model InvoiceBalanceTransfer {
 
   createdAt temporal.createdAt() @map("created_at")
 
-  manager       User    @relation(fields: [managerId], references: [id])
+  manager       Organization @relation(fields: [managerId], references: [id])
   sourceInvoice Invoice @relation("SourceInvoice", fields: [sourceInvoiceId], references: [id])
   targetInvoice Invoice @relation("TargetInvoice", fields: [targetInvoiceId], references: [id])
 
@@ -467,7 +528,7 @@ model PaymentAllocation {
 
   createdAt temporal.createdAt() @map("created_at")
 
-  manager User    @relation(fields: [managerId], references: [id])
+  manager Organization @relation(fields: [managerId], references: [id])
   payment Payment @relation(fields: [paymentId], references: [id])
   invoice Invoice @relation(fields: [invoiceId], references: [id])
 

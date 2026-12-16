@@ -2,13 +2,13 @@ import {
   BadRequestException,
   Injectable,
   Logger,
-  NotFoundException,
 } from '@nestjs/common';
 
 import { DatabaseService } from '@/database/database.service';
 import { InvoicesService } from '@/invoices/invoices.service';
 import { ReceiptsService } from '@/receipts/receipts.service';
 import { QueuesService } from '@/queues/queues.service';
+import { OrganizationsService } from '@/organizations/organizations.service';
 
 import { PdfService } from './pdf/pdf.service';
 import { EmailService } from './email/email.service';
@@ -40,6 +40,7 @@ export class DocumentsService {
     private readonly emailService: EmailService,
     private readonly smsService: SmsService,
     private readonly queuesService: QueuesService,
+    private readonly organizationsService: OrganizationsService,
   ) {}
 
   /* ============================ INVOICE ============================ */
@@ -748,15 +749,25 @@ export class DocumentsService {
   /* ============================ HELPERS ============================ */
 
   private async getManager(managerId: string) {
-    const manager = await this.prisma.db.orm.public.User.where({
-      id: managerId,
+    const organization =
+      await this.organizationsService.getCurrentOrganization(managerId);
+
+    const owner = await this.prisma.db.orm.public.User.where({
+      id: organization.ownerId,
     }).first();
 
-    if (!manager) {
-      this.logger.warn(`Manager lookup failed: id=${managerId} not found`);
-      throw new NotFoundException('Manager not found');
-    }
-
-    return manager;
+    return {
+      id: organization.id,
+      firstName: owner?.firstName ?? '',
+      lastName: owner?.lastName ?? '',
+      organization: organization.name,
+      email: organization.billingEmail,
+      phone: organization.billingPhone,
+      address: organization.billingAddress,
+      billingEmail: organization.billingEmail,
+      billingPhone: organization.billingPhone,
+      billingAddress: organization.billingAddress,
+      officeAddress: organization.officeAddress,
+    };
   }
 }

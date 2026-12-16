@@ -3,10 +3,13 @@ import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerModule } from '@nestjs/throttler';
 
 import { HttpThrottlerGuard } from './common/guards/http-throttler.guard';
+import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
+import { PermissionsGuard } from './common/guards/permissions.guard';
 import { RedisThrottlerStorage } from './common/storages/redis-throttler.storage';
 
 import { DatabaseModule } from './database/database.module';
 import { AuthModule } from './auth/auth.module';
+import { OrganizationsModule } from './organizations/organizations.module';
 import { UsersModule } from './users/users.module';
 import { PropertiesModule } from './properties/properties.module';
 import { LocationsModule } from './locations/locations.module';
@@ -35,6 +38,7 @@ import { HealthModule } from './health/health.module.js';
     }),
     DatabaseModule,
     AuthModule,
+    OrganizationsModule,
     UsersModule,
     PropertiesModule,
     LocationsModule,
@@ -53,6 +57,14 @@ import { HealthModule } from './health/health.module.js';
     {
       provide: APP_GUARD,
       useClass: HttpThrottlerGuard,
+    },
+    {
+      provide: APP_GUARD,
+      useClass: JwtAuthGuard,
+    },
+    {
+      provide: APP_GUARD,
+      useClass: PermissionsGuard,
     },
   ],
 })

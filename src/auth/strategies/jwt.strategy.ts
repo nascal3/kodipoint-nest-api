@@ -6,8 +6,9 @@ import { ExtractJwt, Strategy } from 'passport-jwt';
 import { AuthenticatedUser } from '@/common/types/authenticated-user.type';
 
 type JwtPayload = {
-  sub: string;
-  email: string;
+    sub: string;
+    email: string;
+    orgId?: string;
 };
 
 @Injectable()
@@ -26,10 +27,11 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
     });
   }
 
-  async validate(payload: JwtPayload): Promise<AuthenticatedUser> {
-    return {
-      id: payload.sub,
-      email: payload.email,
-    };
-  }
+    async validate(payload: JwtPayload): Promise<AuthenticatedUser> {
+        return {
+            id: payload.sub,
+            email: payload.email,
+            organizationId: payload.orgId ?? '',
+        };
+    }
 }
