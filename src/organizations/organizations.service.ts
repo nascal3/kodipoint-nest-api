@@ -6,6 +6,7 @@ import {
     NotFoundException,
 } from '@nestjs/common';
 import { Temporal } from '@js-temporal/polyfill';
+import { or } from '@prisma/orm-postgres/orm-client';
 import * as argon2 from 'argon2';
 
 import {
@@ -13,10 +14,12 @@ import {
     PERMISSION_TEMPLATES,
 } from '@/common/constants/permissions';
 import { PermissionCacheService } from '@/common/services/permission-cache.service';
+import { tenantNameSearchCondition } from '@/common/utils/tenant-name-search.util';
 import { DatabaseService } from '@/database/database.service';
 
 import { AddMemberDto } from './dto/add-member.dto';
 import { CreateOrganizationDto } from './dto/create-organization.dto';
+import { ListMembersDto } from './dto/list-members.dto';
 import { UpdateMemberPermissionsDto } from './dto/update-member-permissions.dto';
 import { UpdateMemberStatusDto } from './dto/update-member-status.dto';
 import { UpdateOrganizationDto } from './dto/update-organization.dto';
@@ -124,13 +127,40 @@ export class OrganizationsService {
         }).update(data);
     }
 
-    async listMembers(organizationId: string) {
-        const members =
-            await this.prisma.db.orm.public.OrganizationMember.where({
-                organizationId,
-            }).all();
+    async listMembers(organizationId: string, query: ListMembersDto) {
+        const { page = 1, limit = 10, search } = query;
+        const offset = (page - 1) * limit;
 
-        const results = await Promise.all(
+        let membersQuery = this.prisma.db.orm.public.OrganizationMember.where(
+            {
+                organizationId,
+            },
+        );
+
+        if (search?.trim()) {
+            const term = search.trim();
+            membersQuery = membersQuery.where((member) =>
+                member.user.some((user) =>
+                    or(
+                        tenantNameSearchCondition(user, term),
+                        user.phone.ilike(`%${term}%`),
+                    ),
+                ),
+            );
+        }
+
+        const [members, total] = await Promise.all([
+            membersQuery
+                .orderBy((member) => member.createdAt.desc())
+                .offset(offset)
+                .limit(limit)
+                .all(),
+            membersQuery.aggregate((aggregate) => ({
+                total: aggregate.count(),
+            })),
+        ]);
+
+        const data = await Promise.all(
             members.map(async (member) => {
                 const [user, permissionRows] = await Promise.all([
                     this.prisma.db.orm.public.User.where({
@@ -166,7 +196,20 @@ export class OrganizationsService {
             }),
         );
 
-        return results;
+        const totalCount = Number(total.total);
+        const totalPages = Math.ceil(totalCount / limit);
+
+        return {
+            data,
+            pagination: {
+                page,
+                limit,
+                total: totalCount,
+                totalPages,
+                hasNextPage: page < totalPages,
+                hasPreviousPage: page > 1,
+            },
+        };
     }
 
     async addMember(organizationId: string, dto: AddMemberDto) {

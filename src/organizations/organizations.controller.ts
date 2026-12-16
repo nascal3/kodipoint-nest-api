@@ -5,6 +5,7 @@ import {
     Param,
     Patch,
     Post,
+    Query,
     UseGuards,
 } from '@nestjs/common';
 import {
@@ -23,6 +24,7 @@ import * as authenticatedUserType from '@/common/types/authenticated-user.type';
 
 import { AddMemberDto } from './dto/add-member.dto';
 import { CreateOrganizationDto } from './dto/create-organization.dto';
+import { ListMembersDto } from './dto/list-members.dto';
 import { UpdateMemberPermissionsDto } from './dto/update-member-permissions.dto';
 import { UpdateMemberStatusDto } from './dto/update-member-status.dto';
 import { UpdateOrganizationDto } from './dto/update-organization.dto';
@@ -92,8 +94,9 @@ export class OrganizationsController {
     })
     listMembers(
         @CurrentUser() user: authenticatedUserType.AuthenticatedUser,
+        @Query() query: ListMembersDto,
     ) {
-        return this.organizationsService.listMembers(user.organizationId);
+        return this.organizationsService.listMembers(user.organizationId, query);
     }
 
     @Post('members')
