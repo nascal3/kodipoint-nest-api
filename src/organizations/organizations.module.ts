@@ -14,6 +14,10 @@ import { OrganizationsService } from './organizations.service';
         PermissionCacheService,
         PermissionsGuard,
     ],
-    exports: [PermissionCacheService, PermissionsGuard],
+    exports: [
+        OrganizationsService,
+        PermissionCacheService,
+        PermissionsGuard,
+    ],
 })
 export class OrganizationsModule {}
