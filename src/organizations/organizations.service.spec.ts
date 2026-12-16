@@ -185,4 +185,93 @@ describe('OrganizationsService', () => {
             }),
         ).rejects.toThrow(NotFoundException);
     });
+
+    it('creates an organization and sets the creator as owner', async () => {
+        const createdOrg = {
+            id: 'org-new',
+            name: 'Acme Properties',
+            ownerId: 'user-1',
+            officeAddress: 'Nairobi, Kenya',
+            billingPhone: '+254700000000',
+            billingEmail: 'billing@example.com',
+            billingAddress: 'P.O Box 12345 00400 Kiambu',
+            status: 'ACTIVE',
+        };
+        const orgCreateMock = vi.fn().mockResolvedValue(createdOrg);
+        const memberCreateMock = vi.fn().mockResolvedValue({
+            id: 'member-1',
+            organizationId: 'org-new',
+            userId: 'user-1',
+            isOwner: true,
+            status: 'ACTIVE',
+        });
+
+        prisma.db.transaction.mockImplementation(
+            async (cb: (tx: any) => Promise<any>) =>
+                cb({
+                    orm: {
+                        public: {
+                            Organization: { create: orgCreateMock },
+                            OrganizationMember: { create: memberCreateMock },
+                        },
+                    },
+                }),
+        );
+
+        const result = await service.createOrganization('user-1', {
+            name: '  Acme Properties  ',
+            officeAddress: '  Nairobi, Kenya  ',
+            billingPhone: '  +254700000000  ',
+            billingEmail: '  Billing@Example.com  ',
+            billingAddress: '  P.O Box 12345 00400 Kiambu  ',
+        });
+
+        expect(orgCreateMock).toHaveBeenCalledWith({
+            name: 'Acme Properties',
+            ownerId: 'user-1',
+            officeAddress: 'Nairobi, Kenya',
+            billingPhone: '+254700000000',
+            billingEmail: 'billing@example.com',
+            billingAddress: 'P.O Box 12345 00400 Kiambu',
+            status: 'ACTIVE',
+        });
+        expect(memberCreateMock).toHaveBeenCalledWith({
+            organizationId: 'org-new',
+            userId: 'user-1',
+            isOwner: true,
+            status: 'ACTIVE',
+        });
+        expect(result).toEqual(createdOrg);
+    });
+
+    it('sets officeAddress to null when omitted or blank on create', async () => {
+        const orgCreateMock = vi
+            .fn()
+            .mockResolvedValue({ id: 'org-new', officeAddress: null });
+        const memberCreateMock = vi.fn().mockResolvedValue({ id: 'member-1' });
+
+        prisma.db.transaction.mockImplementation(
+            async (cb: (tx: any) => Promise<any>) =>
+                cb({
+                    orm: {
+                        public: {
+                            Organization: { create: orgCreateMock },
+                            OrganizationMember: { create: memberCreateMock },
+                        },
+                    },
+                }),
+        );
+
+        await service.createOrganization('user-1', {
+            name: 'Acme Properties',
+            officeAddress: '   ',
+            billingPhone: '+254700000000',
+            billingEmail: 'billing@example.com',
+            billingAddress: 'P.O Box 12345 00400 Kiambu',
+        });
+
+        expect(orgCreateMock).toHaveBeenCalledWith(
+            expect.objectContaining({ officeAddress: null }),
+        );
+    });
 });

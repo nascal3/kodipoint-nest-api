@@ -16,6 +16,7 @@ import { PermissionCacheService } from '@/common/services/permission-cache.servi
 import { DatabaseService } from '@/database/database.service';
 
 import { AddMemberDto } from './dto/add-member.dto';
+import { CreateOrganizationDto } from './dto/create-organization.dto';
 import { UpdateMemberPermissionsDto } from './dto/update-member-permissions.dto';
 import { UpdateMemberStatusDto } from './dto/update-member-status.dto';
 import { UpdateOrganizationDto } from './dto/update-organization.dto';
@@ -32,6 +33,31 @@ export class OrganizationsService {
             permissions: PERMISSION_CATALOG,
             templates: PERMISSION_TEMPLATES,
         };
+    }
+
+    async createOrganization(userId: string, dto: CreateOrganizationDto) {
+        const officeAddress = dto.officeAddress?.trim();
+
+        return this.prisma.db.transaction(async (tx) => {
+            const organization = await tx.orm.public.Organization.create({
+                name: dto.name.trim(),
+                ownerId: userId,
+                officeAddress: officeAddress ? officeAddress : null,
+                billingPhone: dto.billingPhone.trim(),
+                billingEmail: dto.billingEmail.trim().toLowerCase(),
+                billingAddress: dto.billingAddress.trim(),
+                status: 'ACTIVE',
+            });
+
+            await tx.orm.public.OrganizationMember.create({
+                organizationId: organization.id,
+                userId,
+                isOwner: true,
+                status: 'ACTIVE',
+            });
+
+            return organization;
+        });
     }
 
     async getCurrentOrganization(organizationId: string) {

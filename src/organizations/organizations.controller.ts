@@ -22,6 +22,7 @@ import { PermissionsGuard } from '@/common/guards/permissions.guard';
 import * as authenticatedUserType from '@/common/types/authenticated-user.type';
 
 import { AddMemberDto } from './dto/add-member.dto';
+import { CreateOrganizationDto } from './dto/create-organization.dto';
 import { UpdateMemberPermissionsDto } from './dto/update-member-permissions.dto';
 import { UpdateMemberStatusDto } from './dto/update-member-status.dto';
 import { UpdateOrganizationDto } from './dto/update-organization.dto';
@@ -38,6 +39,15 @@ export class OrganizationsController {
     constructor(
         private readonly organizationsService: OrganizationsService,
     ) {}
+
+    @Post()
+    @ApiOperation({ summary: 'Create a new organization' })
+    createOrganization(
+        @CurrentUser() user: authenticatedUserType.AuthenticatedUser,
+        @Body() dto: CreateOrganizationDto,
+    ) {
+        return this.organizationsService.createOrganization(user.id, dto);
+    }
 
     @Get('current')
     @ApiOperation({ summary: 'Get the current active organization' })
