@@ -24,6 +24,7 @@ import * as authenticatedUserType from '@/common/types/authenticated-user.type';
 import { AddMemberDto } from './dto/add-member.dto';
 import { UpdateMemberPermissionsDto } from './dto/update-member-permissions.dto';
 import { UpdateMemberStatusDto } from './dto/update-member-status.dto';
+import { UpdateOrganizationDto } from './dto/update-organization.dto';
 import { OrganizationsService } from './organizations.service';
 
 @ApiTags('Organizations')
@@ -45,6 +46,22 @@ export class OrganizationsController {
     ) {
         return this.organizationsService.getCurrentOrganization(
             user.organizationId,
+        );
+    }
+
+    @Patch('current')
+    @RequirePermissions(Permission.ORGANIZATIONS_MANAGE)
+    @ApiOperation({
+        summary:
+            'Update the current organization profile, office address, and billing details',
+    })
+    updateCurrentOrganization(
+        @CurrentUser() user: authenticatedUserType.AuthenticatedUser,
+        @Body() dto: UpdateOrganizationDto,
+    ) {
+        return this.organizationsService.updateOrganization(
+            user.organizationId,
+            dto,
         );
     }
 

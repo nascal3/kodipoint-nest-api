@@ -34,7 +34,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'3388adc86f2415bfe37086f0f1b33fdbcc8a73e1f23f31438f000285e9208338'>;
+  StorageHashBase<'4c9909baf998f64c2671b5b8ff914a9d1ca520a7b674781fe089884b29602c9a'>;
 export type ExecutionHash =
   ExecutionHashBase<'f2ac236688d05be67ab041b7518a624cc624cb66d24935f70a026ff54b86e6b8'>;
 export type ProfileHash =
@@ -318,6 +318,7 @@ export type FieldOutputTypes = {
       readonly id: CodecTypes['pg/uuid@1']['output'];
       readonly name: CodecTypes['pg/text@1']['output'];
       readonly ownerId: CodecTypes['pg/uuid@1']['output'];
+      readonly officeAddress: CodecTypes['pg/text@1']['output'] | null;
       readonly billingPhone: CodecTypes['pg/text@1']['output'];
       readonly billingEmail: CodecTypes['pg/text@1']['output'];
       readonly billingAddress: CodecTypes['pg/text@1']['output'];
@@ -558,6 +559,7 @@ export type FieldInputTypes = {
       readonly id: CodecTypes['pg/uuid@1']['input'];
       readonly name: CodecTypes['pg/text@1']['input'];
       readonly ownerId: CodecTypes['pg/uuid@1']['input'];
+      readonly officeAddress: CodecTypes['pg/text@1']['input'] | null;
       readonly billingPhone: CodecTypes['pg/text@1']['input'];
       readonly billingEmail: CodecTypes['pg/text@1']['input'];
       readonly billingAddress: CodecTypes['pg/text@1']['input'];
@@ -816,6 +818,7 @@ export type StorageColumnTypes = {
       readonly created_at: CodecTypes['pg/timestamptz-temporal@1']['output'];
       readonly id: CodecTypes['pg/uuid@1']['output'];
       readonly name: CodecTypes['pg/text@1']['output'];
+      readonly office_address: CodecTypes['pg/text@1']['output'] | null;
       readonly owner_id: CodecTypes['pg/uuid@1']['output'];
       readonly status: 'ACTIVE' | 'INACTIVE';
       readonly updated_at: CodecTypes['pg/timestamptz-temporal@1']['output'];
@@ -1056,6 +1059,7 @@ export type StorageColumnInputTypes = {
       readonly created_at: CodecTypes['pg/timestamptz-temporal@1']['input'];
       readonly id: CodecTypes['pg/uuid@1']['input'];
       readonly name: CodecTypes['pg/text@1']['input'];
+      readonly office_address: CodecTypes['pg/text@1']['input'] | null;
       readonly owner_id: CodecTypes['pg/uuid@1']['input'];
       readonly status: 'ACTIVE' | 'INACTIVE';
       readonly updated_at: CodecTypes['pg/timestamptz-temporal@1']['input'];
@@ -1224,6 +1228,7 @@ export namespace Models {
     id: CodecTypes['pg/uuid@1']['output'];
     name: CodecTypes['pg/text@1']['output'];
     ownerId: CodecTypes['pg/uuid@1']['output'];
+    officeAddress: CodecTypes['pg/text@1']['output'] | null;
     billingPhone: CodecTypes['pg/text@1']['output'];
     billingEmail: CodecTypes['pg/text@1']['output'];
     billingAddress: CodecTypes['pg/text@1']['output'];
@@ -2368,6 +2373,11 @@ type ContractBase = Omit<
                   readonly nativeType: 'uuid';
                   readonly codecId: 'pg/uuid@1';
                   readonly nullable: false;
+                };
+                readonly office_address: {
+                  readonly nativeType: 'text';
+                  readonly codecId: 'pg/text@1';
+                  readonly nullable: true;
                 };
                 readonly billing_phone: {
                   readonly nativeType: 'text';
@@ -4414,6 +4424,10 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
               };
+              readonly officeAddress: {
+                readonly nullable: true;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
               readonly billingPhone: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -4584,6 +4598,7 @@ type ContractBase = Omit<
                 readonly id: { readonly column: 'id' };
                 readonly name: { readonly column: 'name' };
                 readonly ownerId: { readonly column: 'owner_id' };
+                readonly officeAddress: { readonly column: 'office_address' };
                 readonly billingPhone: { readonly column: 'billing_phone' };
                 readonly billingEmail: { readonly column: 'billing_email' };
                 readonly billingAddress: { readonly column: 'billing_address' };

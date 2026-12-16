@@ -22,6 +22,7 @@ export const Permission = {
     REPORTS_READ: 'reports:read',
     MEMBERS_READ: 'members:read',
     MEMBERS_MANAGE: 'members:manage',
+    ORGANIZATIONS_MANAGE: 'organizations:manage',
 } as const;
 
 export type Permission = (typeof Permission)[keyof typeof Permission];
@@ -173,6 +174,12 @@ export const PERMISSION_CATALOG: PermissionCatalogItem[] = [
         resource: 'members',
         action: 'manage',
         description: 'Invite members and manage member permissions and status',
+    },
+    {
+        key: Permission.ORGANIZATIONS_MANAGE,
+        resource: 'organizations',
+        action: 'manage',
+        description: 'Update organization profile, office address, and billing details',
     },
 ];
 

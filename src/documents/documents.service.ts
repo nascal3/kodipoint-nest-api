@@ -772,6 +772,7 @@ export class DocumentsService {
       billingEmail: organization.billingEmail,
       billingPhone: organization.billingPhone,
       billingAddress: organization.billingAddress,
+      officeAddress: organization.officeAddress,
     };
   }
 }

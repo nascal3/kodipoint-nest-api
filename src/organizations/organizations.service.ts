@@ -18,6 +18,7 @@ import { DatabaseService } from '@/database/database.service';
 import { AddMemberDto } from './dto/add-member.dto';
 import { UpdateMemberPermissionsDto } from './dto/update-member-permissions.dto';
 import { UpdateMemberStatusDto } from './dto/update-member-status.dto';
+import { UpdateOrganizationDto } from './dto/update-organization.dto';
 
 @Injectable()
 export class OrganizationsService {
@@ -44,6 +45,47 @@ export class OrganizationsService {
         }
 
         return organization;
+    }
+
+    async updateOrganization(organizationId: string, dto: UpdateOrganizationDto) {
+        const organization = await this.getCurrentOrganization(organizationId);
+
+        const data: {
+            name?: string;
+            officeAddress?: string | null;
+            billingPhone?: string;
+            billingEmail?: string;
+            billingAddress?: string;
+        } = {};
+
+        if (dto.name !== undefined) {
+            data.name = dto.name.trim();
+        }
+
+        if (dto.officeAddress !== undefined) {
+            const officeAddress = dto.officeAddress?.trim();
+            data.officeAddress = officeAddress ? officeAddress : null;
+        }
+
+        if (dto.billingPhone !== undefined) {
+            data.billingPhone = dto.billingPhone.trim();
+        }
+
+        if (dto.billingEmail !== undefined) {
+            data.billingEmail = dto.billingEmail.trim().toLowerCase();
+        }
+
+        if (dto.billingAddress !== undefined) {
+            data.billingAddress = dto.billingAddress.trim();
+        }
+
+        if (Object.keys(data).length === 0) {
+            throw new BadRequestException('No organization fields to update');
+        }
+
+        return this.prisma.db.orm.public.Organization.where({
+            id: organization.id,
+        }).update(data);
     }
 
     async listMembers(organizationId: string) {

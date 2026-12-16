@@ -35,6 +35,7 @@ model Organization {
   id             Uuid               @id @default(uuid())
   name           String
   ownerId        Uuid               @map("owner_id")
+  officeAddress  String?            @map("office_address")
   billingPhone   String             @map("billing_phone")
   billingEmail   String             @map("billing_email")
   billingAddress String             @map("billing_address")

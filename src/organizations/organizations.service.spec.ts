@@ -1,4 +1,8 @@
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+    BadRequestException,
+    ForbiddenException,
+    NotFoundException,
+} from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Permission } from '@/common/constants/permissions';
@@ -17,6 +21,9 @@ describe('OrganizationsService', () => {
             db: {
                 orm: {
                     public: {
+                        Organization: {
+                            where: vi.fn(),
+                        },
                         OrganizationMember: {
                             where: vi.fn(),
                         },
@@ -117,5 +124,65 @@ describe('OrganizationsService', () => {
             Permission.PROPERTIES_READ,
             Permission.TENANTS_READ,
         ]);
+    });
+
+    it('updates organization fields including officeAddress', async () => {
+        const updateMock = vi.fn().mockResolvedValue({ id: 'org-1' });
+        prisma.db.orm.public.Organization.where.mockReturnValue({
+            first: vi.fn().mockResolvedValue({ id: 'org-1' }),
+            update: updateMock,
+        });
+
+        await service.updateOrganization('org-1', {
+            name: '  Acme Properties ',
+            officeAddress: '  Nairobi, Kenya ',
+            billingEmail: ' Billing@Example.com ',
+        });
+
+        expect(updateMock).toHaveBeenCalledWith({
+            name: 'Acme Properties',
+            officeAddress: 'Nairobi, Kenya',
+            billingEmail: 'billing@example.com',
+        });
+    });
+
+    it('clears officeAddress when null or blank is provided', async () => {
+        const updateMock = vi.fn().mockResolvedValue({ id: 'org-1' });
+        prisma.db.orm.public.Organization.where.mockReturnValue({
+            first: vi.fn().mockResolvedValue({ id: 'org-1' }),
+            update: updateMock,
+        });
+
+        await service.updateOrganization('org-1', { officeAddress: null });
+        await service.updateOrganization('org-1', { officeAddress: '   ' });
+
+        expect(updateMock).toHaveBeenNthCalledWith(1, {
+            officeAddress: null,
+        });
+        expect(updateMock).toHaveBeenNthCalledWith(2, {
+            officeAddress: null,
+        });
+    });
+
+    it('throws BadRequestException when no organization fields are provided', async () => {
+        prisma.db.orm.public.Organization.where.mockReturnValue({
+            first: vi.fn().mockResolvedValue({ id: 'org-1' }),
+        });
+
+        await expect(
+            service.updateOrganization('org-1', {}),
+        ).rejects.toThrow(BadRequestException);
+    });
+
+    it('throws NotFoundException when updating an unknown organization', async () => {
+        prisma.db.orm.public.Organization.where.mockReturnValue({
+            first: vi.fn().mockResolvedValue(null),
+        });
+
+        await expect(
+            service.updateOrganization('org-missing', {
+                officeAddress: 'Nairobi, Kenya',
+            }),
+        ).rejects.toThrow(NotFoundException);
     });
 });
