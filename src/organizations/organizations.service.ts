@@ -323,7 +323,7 @@ export class OrganizationsService {
         await this.prisma.db.transaction(async (tx) => {
             await tx.orm.public.OrganizationMemberPermission.where({
                 memberId: member.id,
-            }).delete();
+            }).deleteAll();
 
             for (const permission of dto.permissions) {
                 await tx.orm.public.OrganizationMemberPermission.create({
