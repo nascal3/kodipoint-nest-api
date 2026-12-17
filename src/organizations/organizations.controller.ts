@@ -87,6 +87,19 @@ export class OrganizationsController {
         return this.organizationsService.getPermissionsCatalog();
     }
 
+    @Get('members/me')
+    @ApiOperation({
+        summary: 'Get the current member permissions in the active organization',
+    })
+    getCurrentMemberPermissions(
+        @CurrentUser() user: authenticatedUserType.AuthenticatedUser,
+    ) {
+        return this.organizationsService.getCurrentMemberPermissions(
+            user.organizationId,
+            user.id,
+        );
+    }
+
     @Get('members')
     @RequirePermissions(Permission.MEMBERS_READ)
     @ApiOperation({

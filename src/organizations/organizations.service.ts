@@ -10,6 +10,7 @@ import { or } from '@prisma/orm-postgres/orm-client';
 import * as argon2 from 'argon2';
 
 import {
+    ALL_PERMISSIONS,
     PERMISSION_CATALOG,
     PERMISSION_TEMPLATES,
 } from '@/common/constants/permissions';
@@ -35,6 +36,27 @@ export class OrganizationsService {
         return {
             permissions: PERMISSION_CATALOG,
             templates: PERMISSION_TEMPLATES,
+        };
+    }
+
+    async getCurrentMemberPermissions(
+        organizationId: string,
+        userId: string,
+    ) {
+        const access = await this.permissionCache.getMemberAccess(
+            organizationId,
+            userId,
+        );
+
+        if (!access || access.status !== 'ACTIVE') {
+            throw new ForbiddenException(
+                'You do not have an active membership in this organization',
+            );
+        }
+
+        return {
+            isOwner: access.isOwner,
+            permissions: access.isOwner ? ALL_PERMISSIONS : access.permissions,
         };
     }
 
