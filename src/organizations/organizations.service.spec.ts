@@ -308,6 +308,55 @@ describe('OrganizationsService', () => {
         });
     });
 
+    it('prevents changing your own membership status', async () => {
+        prisma.db.orm.public.OrganizationMember.where.mockReturnValue({
+            first: vi.fn().mockResolvedValue({
+                id: 'member-self',
+                organizationId: 'org-1',
+                userId: 'user-self',
+                isOwner: false,
+                status: 'ACTIVE',
+            }),
+        });
+
+        await expect(
+            service.updateMemberStatus('org-1', 'user-self', 'member-self', {
+                status: 'INACTIVE',
+            }),
+        ).rejects.toThrow(BadRequestException);
+    });
+
+    it('changes another member status and invalidates cache', async () => {
+        const updateMock = vi.fn().mockResolvedValue({
+            id: 'member-1',
+            status: 'INACTIVE',
+        });
+        prisma.db.orm.public.OrganizationMember.where.mockReturnValue({
+            first: vi.fn().mockResolvedValue({
+                id: 'member-1',
+                organizationId: 'org-1',
+                userId: 'user-1',
+                isOwner: false,
+                status: 'ACTIVE',
+            }),
+            update: updateMock,
+        });
+
+        const result = await service.updateMemberStatus(
+            'org-1',
+            'user-admin',
+            'member-1',
+            { status: 'INACTIVE' },
+        );
+
+        expect(updateMock).toHaveBeenCalledWith({ status: 'INACTIVE' });
+        expect(permissionCache.invalidate).toHaveBeenCalledWith(
+            'org-1',
+            'user-1',
+        );
+        expect(result.status).toBe('INACTIVE');
+    });
+
     it('creates an organization and sets the creator as owner', async () => {
         const createdOrg = {
             id: 'org-new',
