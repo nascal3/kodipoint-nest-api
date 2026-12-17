@@ -407,4 +407,51 @@ export class OrganizationsService {
 
         return updated;
     }
+
+    async removeMember(
+        organizationId: string,
+        actorUserId: string,
+        memberId: string,
+    ) {
+        const member = await this.prisma.db.orm.public.OrganizationMember.where(
+            {
+                id: memberId,
+                organizationId,
+            },
+        ).first();
+
+        if (!member) {
+            throw new NotFoundException('Organization member not found');
+        }
+
+        if (member.isOwner) {
+            throw new ForbiddenException(
+                'Cannot remove an organization owner',
+            );
+        }
+
+        if (member.userId === actorUserId) {
+            throw new BadRequestException(
+                'You cannot remove your own membership',
+            );
+        }
+
+        await this.prisma.db.transaction(async (tx) => {
+            await tx.orm.public.OrganizationMemberPermission.where({
+                memberId: member.id,
+            }).deleteAll();
+
+            await tx.orm.public.OrganizationMember.where({
+                id: member.id,
+            }).delete();
+        });
+
+        await this.permissionCache.invalidate(organizationId, member.userId);
+
+        return {
+            id: member.id,
+            organizationId: member.organizationId,
+            userId: member.userId,
+        };
+    }
 }

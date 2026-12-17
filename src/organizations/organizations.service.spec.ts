@@ -98,7 +98,7 @@ describe('OrganizationsService', () => {
                 orm: {
                     public: {
                         OrganizationMemberPermission: {
-                            where: () => ({ delete: deleteMock }),
+                            where: () => ({ deleteAll: deleteMock }),
                             create: createMock,
                         },
                     },
@@ -215,6 +215,97 @@ describe('OrganizationsService', () => {
                 officeAddress: 'Nairobi, Kenya',
             }),
         ).rejects.toThrow(NotFoundException);
+    });
+
+    it('throws NotFoundException when removing an unknown member', async () => {
+        prisma.db.orm.public.OrganizationMember.where.mockReturnValue({
+            first: vi.fn().mockResolvedValue(null),
+        });
+
+        await expect(
+            service.removeMember('org-1', 'user-admin', 'member-missing'),
+        ).rejects.toThrow(NotFoundException);
+    });
+
+    it('prevents removing an organization owner', async () => {
+        prisma.db.orm.public.OrganizationMember.where.mockReturnValue({
+            first: vi.fn().mockResolvedValue({
+                id: 'member-owner',
+                organizationId: 'org-1',
+                userId: 'user-owner',
+                isOwner: true,
+                status: 'ACTIVE',
+            }),
+        });
+
+        await expect(
+            service.removeMember('org-1', 'user-admin', 'member-owner'),
+        ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('prevents removing your own membership', async () => {
+        prisma.db.orm.public.OrganizationMember.where.mockReturnValue({
+            first: vi.fn().mockResolvedValue({
+                id: 'member-self',
+                organizationId: 'org-1',
+                userId: 'user-self',
+                isOwner: false,
+                status: 'ACTIVE',
+            }),
+        });
+
+        await expect(
+            service.removeMember('org-1', 'user-self', 'member-self'),
+        ).rejects.toThrow(BadRequestException);
+    });
+
+    it('removes a member, deletes their permissions, and invalidates cache', async () => {
+        prisma.db.orm.public.OrganizationMember.where.mockReturnValue({
+            first: vi.fn().mockResolvedValue({
+                id: 'member-1',
+                organizationId: 'org-1',
+                userId: 'user-1',
+                isOwner: false,
+                status: 'ACTIVE',
+            }),
+        });
+
+        const permissionDeleteAllMock = vi.fn().mockResolvedValue(undefined);
+        const memberDeleteMock = vi.fn().mockResolvedValue(undefined);
+        prisma.db.transaction.mockImplementation(async (cb: any) =>
+            cb({
+                orm: {
+                    public: {
+                        OrganizationMemberPermission: {
+                            where: () => ({
+                                deleteAll: permissionDeleteAllMock,
+                            }),
+                        },
+                        OrganizationMember: {
+                            where: () => ({ delete: memberDeleteMock }),
+                        },
+                    },
+                },
+            }),
+        );
+
+        const result = await service.removeMember(
+            'org-1',
+            'user-admin',
+            'member-1',
+        );
+
+        expect(permissionDeleteAllMock).toHaveBeenCalledTimes(1);
+        expect(memberDeleteMock).toHaveBeenCalledTimes(1);
+        expect(permissionCache.invalidate).toHaveBeenCalledWith(
+            'org-1',
+            'user-1',
+        );
+        expect(result).toEqual({
+            id: 'member-1',
+            organizationId: 'org-1',
+            userId: 'user-1',
+        });
     });
 
     it('creates an organization and sets the creator as owner', async () => {
