@@ -14,6 +14,7 @@ import { GoogleOAuthGuard } from '@/auth/guards/google-oauth.guard';
 import { AuthService } from '@/auth/auth.service';
 import { RegisterDto } from '@/auth/dto/register.dto';
 import { LoginDto } from '@/auth/dto/login.dto';
+import { SelectOrganizationDto } from '@/auth/dto/select-organization.dto';
 import { ConfigService } from '@nestjs/config';
 import type { Request, Response } from 'express';
 import { Public } from '@/common/decorators/public.decorator';
@@ -52,6 +53,16 @@ export class AuthController {
     return this.authService.login(dto);
   }
 
+  @Post('select-organization')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @ApiOperation({
+    summary:
+      'Select an organization after login and return access token scoped to it',
+  })
+  selectOrganization(@Body() dto: SelectOrganizationDto) {
+    return this.authService.selectOrganization(dto);
+  }
+
   @Get('google')
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @UseGuards(GoogleOAuthGuard)
@@ -80,11 +91,24 @@ export class AuthController {
     const result = await this.authService.loginWithGoogle(req.user);
 
     const frontendUrl = this.configService.getOrThrow<string>('FRONTEND_URL');
+    const userParam = `user=${encodeURIComponent(JSON.stringify(result.user))}`;
+
+    if ('requiresOrganizationSelection' in result) {
+      // The user belongs to multiple organizations. Hand the selection
+      // token and eligible organizations to the frontend so it can
+      // call POST /auth/select-organization.
+      return res.redirect(
+        `${frontendUrl}/auth/callback?requiresOrganizationSelection=true` +
+          `&selectionToken=${encodeURIComponent(result.selectionToken)}` +
+          `&organizations=${encodeURIComponent(JSON.stringify(result.organizations))}` +
+          `&${userParam}`,
+      );
+    }
 
     // Redirect to your frontend after successful authentication.
     // http://localhost:4200/auth/callback?accessToken=YOUR_TOKEN&user={"firstName":"John","lastName":"Doe","email":"john@example.com"}
     return res.redirect(
-      `${frontendUrl}/auth/callback?accessToken=${result.accessToken}&user=${encodeURIComponent(JSON.stringify(result.user))}`,
+      `${frontendUrl}/auth/callback?accessToken=${result.accessToken}&${userParam}`,
     );
   }
 }

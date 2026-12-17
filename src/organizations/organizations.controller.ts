@@ -1,6 +1,7 @@
 import {
     Body,
     Controller,
+    Delete,
     Get,
     Param,
     Patch,
@@ -87,6 +88,19 @@ export class OrganizationsController {
         return this.organizationsService.getPermissionsCatalog();
     }
 
+    @Get('members/me')
+    @ApiOperation({
+        summary: 'Get the current member permissions in the active organization',
+    })
+    getCurrentMemberPermissions(
+        @CurrentUser() user: authenticatedUserType.AuthenticatedUser,
+    ) {
+        return this.organizationsService.getCurrentMemberPermissions(
+            user.organizationId,
+            user.id,
+        );
+    }
+
     @Get('members')
     @RequirePermissions(Permission.MEMBERS_READ)
     @ApiOperation({
@@ -142,6 +156,24 @@ export class OrganizationsController {
             user.id,
             memberId,
             dto,
+        );
+    }
+
+    @Delete('members/:memberId')
+    @RequirePermissions(Permission.MEMBERS_MANAGE)
+    @ApiOperation({
+        summary:
+            'Remove a member from the organization and revoke all their permissions',
+    })
+    @ApiParam({ name: 'memberId', example: 'member-uuid' })
+    removeMember(
+        @CurrentUser() user: authenticatedUserType.AuthenticatedUser,
+        @Param('memberId') memberId: string,
+    ) {
+        return this.organizationsService.removeMember(
+            user.organizationId,
+            user.id,
+            memberId,
         );
     }
 }

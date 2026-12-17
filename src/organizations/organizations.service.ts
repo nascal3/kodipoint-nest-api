@@ -10,6 +10,7 @@ import { or } from '@prisma/orm-postgres/orm-client';
 import * as argon2 from 'argon2';
 
 import {
+    ALL_PERMISSIONS,
     PERMISSION_CATALOG,
     PERMISSION_TEMPLATES,
 } from '@/common/constants/permissions';
@@ -35,6 +36,27 @@ export class OrganizationsService {
         return {
             permissions: PERMISSION_CATALOG,
             templates: PERMISSION_TEMPLATES,
+        };
+    }
+
+    async getCurrentMemberPermissions(
+        organizationId: string,
+        userId: string,
+    ) {
+        const access = await this.permissionCache.getMemberAccess(
+            organizationId,
+            userId,
+        );
+
+        if (!access || access.status !== 'ACTIVE') {
+            throw new ForbiddenException(
+                'You do not have an active membership in this organization',
+            );
+        }
+
+        return {
+            isOwner: access.isOwner,
+            permissions: access.isOwner ? ALL_PERMISSIONS : access.permissions,
         };
     }
 
@@ -320,6 +342,12 @@ export class OrganizationsService {
             );
         }
 
+        if (member.status !== 'ACTIVE') {
+            throw new ForbiddenException(
+                'Cannot modify permissions of an inactive member',
+            );
+        }
+
         await this.prisma.db.transaction(async (tx) => {
             await tx.orm.public.OrganizationMemberPermission.where({
                 memberId: member.id,
@@ -384,5 +412,52 @@ export class OrganizationsService {
         await this.permissionCache.invalidate(organizationId, member.userId);
 
         return updated;
+    }
+
+    async removeMember(
+        organizationId: string,
+        actorUserId: string,
+        memberId: string,
+    ) {
+        const member = await this.prisma.db.orm.public.OrganizationMember.where(
+            {
+                id: memberId,
+                organizationId,
+            },
+        ).first();
+
+        if (!member) {
+            throw new NotFoundException('Organization member not found');
+        }
+
+        if (member.isOwner) {
+            throw new ForbiddenException(
+                'Cannot remove an organization owner',
+            );
+        }
+
+        if (member.userId === actorUserId) {
+            throw new BadRequestException(
+                'You cannot remove your own membership',
+            );
+        }
+
+        await this.prisma.db.transaction(async (tx) => {
+            await tx.orm.public.OrganizationMemberPermission.where({
+                memberId: member.id,
+            }).deleteAll();
+
+            await tx.orm.public.OrganizationMember.where({
+                id: member.id,
+            }).delete();
+        });
+
+        await this.permissionCache.invalidate(organizationId, member.userId);
+
+        return {
+            id: member.id,
+            organizationId: member.organizationId,
+            userId: member.userId,
+        };
     }
 }
