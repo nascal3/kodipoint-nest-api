@@ -1,4 +1,4 @@
-# KodiPoint: Property Management System
+# KodiPoint: Property Management System (API)
 
 <p align="center">
   <a href="#" target="blank"><img src="./kodipoint-logo.png" width="360" alt="Kodipoint Logo" /></a>
@@ -154,7 +154,7 @@ Nest is an MIT-licensed open source project. It can grow thanks to the sponsors 
 ## Stay in touch
 
 - Author - [Caleb Nasio](mailto:calebnasio@proton.me)
-- Website - [linkedin.com/in/caleb-nasio/](https://www.linkedin.com/in/caleb-nasio/)
+- Profile - [linkedin.com/in/caleb-nasio/](https://www.linkedin.com/in/caleb-nasio/)
 
 ## License
 
