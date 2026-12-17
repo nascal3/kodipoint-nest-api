@@ -12,6 +12,7 @@ import * as argon2 from 'argon2';
 import { DatabaseService } from '@/database/database.service';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
+import { SelectOrganizationDto } from './dto/select-organization.dto';
 import { Temporal } from '@js-temporal/polyfill';
 
 type JwtPayload = {
@@ -19,6 +20,30 @@ type JwtPayload = {
     email: string;
     orgId: string;
 };
+
+type SelectionTokenPayload = {
+    sub: string;
+    email: string;
+    purpose: 'select-organization';
+};
+
+type EligibleOrganization = {
+    id: string;
+    name: string;
+};
+
+type LoginResult =
+    | {
+          user: Record<string, unknown>;
+          organizationId: string;
+          accessToken: string;
+      }
+    | {
+          user: Record<string, unknown>;
+          requiresOrganizationSelection: true;
+          organizations: EligibleOrganization[];
+          selectionToken: string;
+      };
 
 @Injectable()
 export class AuthService {
@@ -128,36 +153,179 @@ export class AuthService {
   /**
    * Log in an existing manager.
    */
-  async login(dto: LoginDto) {
+  async login(dto: LoginDto): Promise<LoginResult> {
     const user = await this.validateUser(dto.email, dto.password);
-    const organizationId = await this.resolvePrimaryOrganizationId(user.id);
 
-    this.logger.log(
-      `User logged in: id=${user.id} email=${user.email} orgId=${organizationId}`,
-    );
-
-    return {
-      user: this.toSafeUser(user),
-      organizationId,
-      ...this.createTokens(user.id, user.email, organizationId),
-    };
+    return this.buildLoginResult(user);
   }
 
-  private async resolvePrimaryOrganizationId(userId: string): Promise<string> {
-    const membership = await this.prisma.db.orm.public.OrganizationMember
-      .where({
-        userId,
-        status: 'ACTIVE',
-      })
-      .first();
+  /**
+   * Build the login response for an authenticated user.
+   *
+   * When the user belongs to more than one eligible organization,
+   * no access token is issued. Instead, a short-lived selection
+   * token and the list of eligible organizations are returned so
+   * the client can call selectOrganization().
+   */
+  private async buildLoginResult(user: {
+    id: string;
+    email: string;
+    passwordHash: string;
+  }): Promise<LoginResult> {
+    const organizations = await this.getEligibleOrganizations(user.id);
 
-    if (!membership) {
+    if (organizations.length === 0) {
       throw new UnauthorizedException(
         'No active organization membership found for this account',
       );
     }
 
-    return membership.organizationId;
+    if (organizations.length === 1) {
+      const organizationId = organizations[0].id;
+
+      this.logger.log(
+        `User logged in: id=${user.id} email=${user.email} orgId=${organizationId}`,
+      );
+
+      return {
+        user: this.toSafeUser(user),
+        organizationId,
+        ...this.createTokens(user.id, user.email, organizationId),
+      };
+    }
+
+    this.logger.log(
+      `User requires organization selection: id=${user.id} email=${user.email} organizations=${organizations.length}`,
+    );
+
+    return {
+      user: this.toSafeUser(user),
+      requiresOrganizationSelection: true,
+      organizations,
+      selectionToken: this.createSelectionToken(user),
+    };
+  }
+
+  /**
+   * List organizations the user can sign in to: memberships must be
+   * ACTIVE and the organization itself must be ACTIVE.
+   */
+  private async getEligibleOrganizations(
+    userId: string,
+  ): Promise<EligibleOrganization[]> {
+    const memberships = await this.prisma.db.orm.public.OrganizationMember
+      .where({
+        userId,
+        status: 'ACTIVE',
+      })
+      .orderBy((member) => member.createdAt.asc())
+      .all();
+
+    const organizations = await Promise.all(
+      memberships.map((membership) =>
+        this.prisma.db.orm.public.Organization.where({
+          id: membership.organizationId,
+        }).first(),
+      ),
+    );
+
+    const eligible: EligibleOrganization[] = [];
+
+    memberships.forEach((membership, index) => {
+      const organization = organizations[index];
+
+      if (organization?.status === 'ACTIVE') {
+        eligible.push({
+          id: organization.id,
+          name: organization.name,
+        });
+      }
+    });
+
+    return eligible;
+  }
+
+  /**
+   * Create a short-lived token that authorizes the holder to pick
+   * one of their eligible organizations. It carries no orgId claim,
+   * so it cannot be used as an access token.
+   */
+  private createSelectionToken(user: {
+    id: string;
+    email: string;
+  }): string {
+    const payload: SelectionTokenPayload = {
+      sub: user.id,
+      email: user.email,
+      purpose: 'select-organization',
+    };
+
+    return this.jwtService.sign(payload, {
+      secret: this.getJwtSecret(),
+      expiresIn: '5m',
+    });
+  }
+
+  /**
+   * Exchange a selection token and an organization ID for access
+   * tokens scoped to that organization.
+   */
+  async selectOrganization(dto: SelectOrganizationDto): Promise<{
+    user: Record<string, unknown>;
+    organizationId: string;
+    accessToken: string;
+  }> {
+    let payload: SelectionTokenPayload;
+
+    try {
+      payload = await this.jwtService.verifyAsync<SelectionTokenPayload>(
+        dto.selectionToken,
+        { secret: this.getJwtSecret() },
+      );
+    } catch {
+      throw new UnauthorizedException('Invalid or expired selection token');
+    }
+
+    if (payload.purpose !== 'select-organization') {
+      throw new UnauthorizedException('Invalid selection token');
+    }
+
+    const user = await this.prisma.db.orm.public.User.where({
+      id: payload.sub,
+    }).first();
+
+    if (!user) {
+      throw new UnauthorizedException('User not found');
+    }
+
+    const membership =
+      await this.prisma.db.orm.public.OrganizationMember.where({
+        organizationId: dto.organizationId,
+        userId: user.id,
+        status: 'ACTIVE',
+      }).first();
+
+    const organization = membership
+      ? await this.prisma.db.orm.public.Organization.where({
+            id: dto.organizationId,
+        }).first()
+      : null;
+
+    if (!membership || organization?.status !== 'ACTIVE') {
+      throw new UnauthorizedException(
+        'You do not have an active membership in this organization',
+      );
+    }
+
+    this.logger.log(
+      `User selected organization: id=${user.id} email=${user.email} orgId=${organization.id}`,
+    );
+
+    return {
+      user: this.toSafeUser(user),
+      organizationId: organization.id,
+      ...this.createTokens(user.id, user.email, organization.id),
+    };
   }
 
   /**
@@ -299,15 +467,10 @@ export class AuthService {
     firstName: string;
     lastName: string;
     picture?: string;
-  }) {
+  }): Promise<LoginResult> {
     const user = await this.validateGoogleUser(profile);
-    const organizationId = await this.resolvePrimaryOrganizationId(user.id);
 
-    return {
-      user: this.toSafeUser(user),
-      organizationId,
-      ...this.createTokens(user.id, user.email, organizationId),
-    };
+    return this.buildLoginResult(user);
   }
 
   /**

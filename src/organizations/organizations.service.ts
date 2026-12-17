@@ -342,6 +342,12 @@ export class OrganizationsService {
             );
         }
 
+        if (member.status !== 'ACTIVE') {
+            throw new ForbiddenException(
+                'Cannot modify permissions of an inactive member',
+            );
+        }
+
         await this.prisma.db.transaction(async (tx) => {
             await tx.orm.public.OrganizationMemberPermission.where({
                 memberId: member.id,
