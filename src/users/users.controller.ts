@@ -22,7 +22,7 @@ export class UsersController {
   @Get('me')
   @ApiOperation({ summary: "Get the authenticated manager's profile" })
   getProfile(@CurrentUser() user: authenticatedUserType.AuthenticatedUser) {
-    return this.usersService.getProfile(user.id);
+    return this.usersService.getProfile(user.id, user.organizationId);
   }
 
   @Patch('me')
