@@ -34,7 +34,7 @@ import type {
 } from '@prisma/orm-postgres/contract/types';
 
 export type StorageHash =
-  StorageHashBase<'4c9909baf998f64c2671b5b8ff914a9d1ca520a7b674781fe089884b29602c9a'>;
+  StorageHashBase<'8d7aab5a39a175c49a9a57f9bb852e2ec87a26ef70275ffa70199d7779e8edaf'>;
 export type ExecutionHash =
   ExecutionHashBase<'f2ac236688d05be67ab041b7518a624cc624cb66d24935f70a026ff54b86e6b8'>;
 export type ProfileHash =
@@ -473,7 +473,6 @@ export type FieldOutputTypes = {
       readonly lastName: CodecTypes['pg/text@1']['output'];
       readonly address: CodecTypes['pg/text@1']['output'];
       readonly phone: CodecTypes['pg/text@1']['output'];
-      readonly role: CodecTypes['pg/text@1']['output'];
       readonly status: 'ACTIVE' | 'INACTIVE' | 'BANNED';
       readonly passwordUpdatedAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
       readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
@@ -714,7 +713,6 @@ export type FieldInputTypes = {
       readonly lastName: CodecTypes['pg/text@1']['input'];
       readonly address: CodecTypes['pg/text@1']['input'];
       readonly phone: CodecTypes['pg/text@1']['input'];
-      readonly role: CodecTypes['pg/text@1']['input'];
       readonly status: 'ACTIVE' | 'INACTIVE' | 'BANNED';
       readonly passwordUpdatedAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
       readonly createdAt: CodecTypes['pg/timestamptz-temporal@1']['input'];
@@ -957,7 +955,6 @@ export type StorageColumnTypes = {
       readonly password_hash: CodecTypes['pg/text@1']['output'];
       readonly password_updated_at: CodecTypes['pg/timestamptz-temporal@1']['output'];
       readonly phone: CodecTypes['pg/text@1']['output'];
-      readonly role: CodecTypes['pg/text@1']['output'];
       readonly status: 'ACTIVE' | 'INACTIVE' | 'BANNED';
       readonly updated_at: CodecTypes['pg/timestamptz-temporal@1']['output'];
     };
@@ -1198,7 +1195,6 @@ export type StorageColumnInputTypes = {
       readonly password_hash: CodecTypes['pg/text@1']['input'];
       readonly password_updated_at: CodecTypes['pg/timestamptz-temporal@1']['input'];
       readonly phone: CodecTypes['pg/text@1']['input'];
-      readonly role: CodecTypes['pg/text@1']['input'];
       readonly status: 'ACTIVE' | 'INACTIVE' | 'BANNED';
       readonly updated_at: CodecTypes['pg/timestamptz-temporal@1']['input'];
     };
@@ -1214,7 +1210,6 @@ export namespace Models {
     lastName: CodecTypes['pg/text@1']['output'];
     address: CodecTypes['pg/text@1']['output'];
     phone: CodecTypes['pg/text@1']['output'];
-    role: CodecTypes['pg/text@1']['output'];
     status: 'ACTIVE' | 'INACTIVE' | 'BANNED';
     passwordUpdatedAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
     createdAt: CodecTypes['pg/timestamptz-temporal@1']['output'];
@@ -3599,15 +3594,6 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/text@1';
                   readonly nullable: false;
                 };
-                readonly role: {
-                  readonly nativeType: 'text';
-                  readonly codecId: 'pg/text@1';
-                  readonly nullable: false;
-                  readonly default: {
-                    readonly kind: 'literal';
-                    readonly value: DefaultLiteralValue<'pg/text@1', 'administrator'>;
-                  };
-                };
                 readonly status: {
                   readonly nativeType: 'text';
                   readonly codecId: 'pg/text@1';
@@ -5926,10 +5912,6 @@ type ContractBase = Omit<
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
               };
-              readonly role: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
-              };
               readonly status: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
@@ -6002,7 +5984,6 @@ type ContractBase = Omit<
                 readonly lastName: { readonly column: 'last_name' };
                 readonly address: { readonly column: 'address' };
                 readonly phone: { readonly column: 'phone' };
-                readonly role: { readonly column: 'role' };
                 readonly status: { readonly column: 'status' };
                 readonly passwordUpdatedAt: { readonly column: 'password_updated_at' };
                 readonly createdAt: { readonly column: 'created_at' };

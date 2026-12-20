@@ -1,0 +1,1577 @@
+[
+  {
+    "id": "dropConstraint.invoice_balance_transfers.invoice_balance_transfers_manager_id_fkey",
+    "label": "Drop constraint \"invoice_balance_transfers_manager_id_fkey\" on \"invoice_balance_transfers\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "invoice_balance_transfers_manager_id_fkey",
+        "table": "invoice_balance_transfers"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"invoice_balance_transfers_manager_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "invoice_balance_transfers_manager_id_fkey",
+          "public",
+          "\"public\".\"invoice_balance_transfers\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop constraint \"invoice_balance_transfers_manager_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"invoice_balance_transfers\" DROP CONSTRAINT \"invoice_balance_transfers_manager_id_fkey\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"invoice_balance_transfers_manager_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "invoice_balance_transfers_manager_id_fkey",
+          "public",
+          "\"public\".\"invoice_balance_transfers\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dropConstraint.invoices.invoices_manager_id_fkey",
+    "label": "Drop constraint \"invoices_manager_id_fkey\" on \"invoices\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "invoices_manager_id_fkey",
+        "table": "invoices"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"invoices_manager_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "invoices_manager_id_fkey",
+          "public",
+          "\"public\".\"invoices\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop constraint \"invoices_manager_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"invoices\" DROP CONSTRAINT \"invoices_manager_id_fkey\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"invoices_manager_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "invoices_manager_id_fkey",
+          "public",
+          "\"public\".\"invoices\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dropConstraint.payment_allocations.payment_allocations_manager_id_fkey",
+    "label": "Drop constraint \"payment_allocations_manager_id_fkey\" on \"payment_allocations\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "payment_allocations_manager_id_fkey",
+        "table": "payment_allocations"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"payment_allocations_manager_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "payment_allocations_manager_id_fkey",
+          "public",
+          "\"public\".\"payment_allocations\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop constraint \"payment_allocations_manager_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"payment_allocations\" DROP CONSTRAINT \"payment_allocations_manager_id_fkey\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"payment_allocations_manager_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "payment_allocations_manager_id_fkey",
+          "public",
+          "\"public\".\"payment_allocations\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dropConstraint.payments.payments_manager_id_fkey",
+    "label": "Drop constraint \"payments_manager_id_fkey\" on \"payments\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "payments_manager_id_fkey",
+        "table": "payments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"payments_manager_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "payments_manager_id_fkey",
+          "public",
+          "\"public\".\"payments\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop constraint \"payments_manager_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"payments\" DROP CONSTRAINT \"payments_manager_id_fkey\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"payments_manager_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "payments_manager_id_fkey",
+          "public",
+          "\"public\".\"payments\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dropConstraint.properties.properties_manager_id_fkey",
+    "label": "Drop constraint \"properties_manager_id_fkey\" on \"properties\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "properties_manager_id_fkey",
+        "table": "properties"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"properties_manager_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "properties_manager_id_fkey",
+          "public",
+          "\"public\".\"properties\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop constraint \"properties_manager_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"properties\" DROP CONSTRAINT \"properties_manager_id_fkey\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"properties_manager_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "properties_manager_id_fkey",
+          "public",
+          "\"public\".\"properties\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dropConstraint.property_charges.property_charges_manager_id_fkey",
+    "label": "Drop constraint \"property_charges_manager_id_fkey\" on \"property_charges\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "property_charges_manager_id_fkey",
+        "table": "property_charges"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"property_charges_manager_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "property_charges_manager_id_fkey",
+          "public",
+          "\"public\".\"property_charges\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop constraint \"property_charges_manager_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"property_charges\" DROP CONSTRAINT \"property_charges_manager_id_fkey\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"property_charges_manager_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "property_charges_manager_id_fkey",
+          "public",
+          "\"public\".\"property_charges\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dropConstraint.property_units.property_units_manager_id_fkey",
+    "label": "Drop constraint \"property_units_manager_id_fkey\" on \"property_units\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "property_units_manager_id_fkey",
+        "table": "property_units"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"property_units_manager_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "property_units_manager_id_fkey",
+          "public",
+          "\"public\".\"property_units\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop constraint \"property_units_manager_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"property_units\" DROP CONSTRAINT \"property_units_manager_id_fkey\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"property_units_manager_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "property_units_manager_id_fkey",
+          "public",
+          "\"public\".\"property_units\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dropConstraint.receipts.receipts_manager_id_fkey",
+    "label": "Drop constraint \"receipts_manager_id_fkey\" on \"receipts\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "receipts_manager_id_fkey",
+        "table": "receipts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"receipts_manager_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "receipts_manager_id_fkey",
+          "public",
+          "\"public\".\"receipts\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop constraint \"receipts_manager_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"receipts\" DROP CONSTRAINT \"receipts_manager_id_fkey\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"receipts_manager_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "receipts_manager_id_fkey",
+          "public",
+          "\"public\".\"receipts\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dropConstraint.tenancies.tenancies_manager_id_fkey",
+    "label": "Drop constraint \"tenancies_manager_id_fkey\" on \"tenancies\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "tenancies_manager_id_fkey",
+        "table": "tenancies"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"tenancies_manager_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "tenancies_manager_id_fkey",
+          "public",
+          "\"public\".\"tenancies\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop constraint \"tenancies_manager_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"tenancies\" DROP CONSTRAINT \"tenancies_manager_id_fkey\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"tenancies_manager_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "tenancies_manager_id_fkey",
+          "public",
+          "\"public\".\"tenancies\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dropConstraint.tenants.tenants_manager_id_fkey",
+    "label": "Drop constraint \"tenants_manager_id_fkey\" on \"tenants\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "tenants_manager_id_fkey",
+        "table": "tenants"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"tenants_manager_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "tenants_manager_id_fkey",
+          "public",
+          "\"public\".\"tenants\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop constraint \"tenants_manager_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"tenants\" DROP CONSTRAINT \"tenants_manager_id_fkey\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"tenants_manager_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "tenants_manager_id_fkey",
+          "public",
+          "\"public\".\"tenants\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dropColumn.users.billing_address",
+    "label": "Drop column \"billing_address\" from \"users\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "billing_address",
+        "table": "users"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"billing_address\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "users",
+          "billing_address"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop column \"billing_address\"",
+        "sql": "ALTER TABLE \"public\".\"users\" DROP COLUMN \"billing_address\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"billing_address\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "users",
+          "billing_address"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dropColumn.users.billing_email",
+    "label": "Drop column \"billing_email\" from \"users\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "billing_email",
+        "table": "users"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"billing_email\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "users",
+          "billing_email"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop column \"billing_email\"",
+        "sql": "ALTER TABLE \"public\".\"users\" DROP COLUMN \"billing_email\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"billing_email\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "users",
+          "billing_email"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dropColumn.users.billing_phone",
+    "label": "Drop column \"billing_phone\" from \"users\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "billing_phone",
+        "table": "users"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"billing_phone\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "users",
+          "billing_phone"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop column \"billing_phone\"",
+        "sql": "ALTER TABLE \"public\".\"users\" DROP COLUMN \"billing_phone\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"billing_phone\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "users",
+          "billing_phone"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dropColumn.users.organization",
+    "label": "Drop column \"organization\" from \"users\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "organization",
+        "table": "users"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"organization\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "users",
+          "organization"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop column \"organization\"",
+        "sql": "ALTER TABLE \"public\".\"users\" DROP COLUMN \"organization\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"organization\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "users",
+          "organization"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dropColumn.users.role",
+    "label": "Drop column \"role\" from \"users\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "role",
+        "table": "users"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"role\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "users",
+          "role"
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop column \"role\"",
+        "sql": "ALTER TABLE \"public\".\"users\" DROP COLUMN \"role\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"role\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "users",
+          "role"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.organization_member_permissions",
+    "label": "Create table \"organization_member_permissions\"",
+    "summary": "Creates table \"organization_member_permissions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "organization_member_permissions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"organization_member_permissions\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"organization_member_permissions\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"organization_member_permissions\"",
+        "sql": "CREATE TABLE \"public\".\"organization_member_permissions\" (\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"member_id\" uuid NOT NULL,\n  \"permission\" text NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"organization_member_permissions\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"organization_member_permissions\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.organization_members",
+    "label": "Create table \"organization_members\"",
+    "summary": "Creates table \"organization_members\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "organization_members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"organization_members\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"organization_members\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"organization_members\"",
+        "sql": "CREATE TABLE \"public\".\"organization_members\" (\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"is_owner\" bool DEFAULT false NOT NULL,\n  \"organization_id\" uuid NOT NULL,\n  \"status\" text DEFAULT 'ACTIVE' NOT NULL,\n  \"updated_at\" timestamptz NOT NULL,\n  \"user_id\" uuid NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"organization_members_status_check_ee520df2\" CHECK (\"status\" IN ('ACTIVE', 'INACTIVE'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"organization_members\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"organization_members\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "table.organizations",
+    "label": "Create table \"organizations\"",
+    "summary": "Creates table \"organizations\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "organizations"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"organizations\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"organizations\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"organizations\"",
+        "sql": "CREATE TABLE \"public\".\"organizations\" (\n  \"billing_address\" text NOT NULL,\n  \"billing_email\" text NOT NULL,\n  \"billing_phone\" text NOT NULL,\n  \"created_at\" timestamptz DEFAULT (now()) NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"name\" text NOT NULL,\n  \"office_address\" text,\n  \"owner_id\" uuid NOT NULL,\n  \"status\" text DEFAULT 'ACTIVE' NOT NULL,\n  \"updated_at\" timestamptz NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"organizations_status_check_ee520df2\" CHECK (\"status\" IN ('ACTIVE', 'INACTIVE'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"organizations\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"organizations\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.organization_member_permissions.organization_member_permissions_member_id_permission_key",
+    "label": "Add unique constraint on \"organization_member_permissions\" (member_id, permission)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "organization_member_permissions_member_id_permission_key",
+        "table": "organization_member_permissions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"organization_member_permissions_member_id_permission_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "organization_member_permissions_member_id_permission_key",
+          "public",
+          "\"public\".\"organization_member_permissions\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"organization_member_permissions_member_id_permission_key\"",
+        "sql": "ALTER TABLE \"public\".\"organization_member_permissions\" ADD CONSTRAINT \"organization_member_permissions_member_id_permission_key\" UNIQUE (\"member_id\", \"permission\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"organization_member_permissions_member_id_permission_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "organization_member_permissions_member_id_permission_key",
+          "public",
+          "\"public\".\"organization_member_permissions\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.organization_members.organization_members_organization_id_user_id_key",
+    "label": "Add unique constraint on \"organization_members\" (organization_id, user_id)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "organization_members_organization_id_user_id_key",
+        "table": "organization_members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"organization_members_organization_id_user_id_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "organization_members_organization_id_user_id_key",
+          "public",
+          "\"public\".\"organization_members\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"organization_members_organization_id_user_id_key\"",
+        "sql": "ALTER TABLE \"public\".\"organization_members\" ADD CONSTRAINT \"organization_members_organization_id_user_id_key\" UNIQUE (\"organization_id\", \"user_id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"organization_members_organization_id_user_id_key\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "organization_members_organization_id_user_id_key",
+          "public",
+          "\"public\".\"organization_members\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.organization_member_permissions.organization_member_permissions_member_id_idx_10d5a0e2",
+    "label": "Create index \"organization_member_permissions_member_id_idx_10d5a0e2\" on \"organization_member_permissions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "organization_member_permissions_member_id_idx_10d5a0e2",
+        "table": "organization_member_permissions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"organization_member_permissions_member_id_idx_10d5a0e2\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"organization_member_permissions_member_id_idx_10d5a0e2\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"organization_member_permissions_member_id_idx_10d5a0e2\"",
+        "sql": "CREATE INDEX \"organization_member_permissions_member_id_idx_10d5a0e2\" ON \"public\".\"organization_member_permissions\" (\"member_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"organization_member_permissions_member_id_idx_10d5a0e2\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"organization_member_permissions_member_id_idx_10d5a0e2\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.organization_members.organization_members_organization_id_idx_1a5cd3f5",
+    "label": "Create index \"organization_members_organization_id_idx_1a5cd3f5\" on \"organization_members\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "organization_members_organization_id_idx_1a5cd3f5",
+        "table": "organization_members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"organization_members_organization_id_idx_1a5cd3f5\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"organization_members_organization_id_idx_1a5cd3f5\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"organization_members_organization_id_idx_1a5cd3f5\"",
+        "sql": "CREATE INDEX \"organization_members_organization_id_idx_1a5cd3f5\" ON \"public\".\"organization_members\" (\"organization_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"organization_members_organization_id_idx_1a5cd3f5\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"organization_members_organization_id_idx_1a5cd3f5\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.organization_members.organization_members_user_id_idx_6c952402",
+    "label": "Create index \"organization_members_user_id_idx_6c952402\" on \"organization_members\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "organization_members_user_id_idx_6c952402",
+        "table": "organization_members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"organization_members_user_id_idx_6c952402\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"organization_members_user_id_idx_6c952402\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"organization_members_user_id_idx_6c952402\"",
+        "sql": "CREATE INDEX \"organization_members_user_id_idx_6c952402\" ON \"public\".\"organization_members\" (\"user_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"organization_members_user_id_idx_6c952402\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"organization_members_user_id_idx_6c952402\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.organizations.organizations_owner_id_idx_ade9f347",
+    "label": "Create index \"organizations_owner_id_idx_ade9f347\" on \"organizations\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "organizations_owner_id_idx_ade9f347",
+        "table": "organizations"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"organizations_owner_id_idx_ade9f347\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"organizations_owner_id_idx_ade9f347\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"organizations_owner_id_idx_ade9f347\"",
+        "sql": "CREATE INDEX \"organizations_owner_id_idx_ade9f347\" ON \"public\".\"organizations\" (\"owner_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"organizations_owner_id_idx_ade9f347\" exists",
+        "sql": "SELECT (to_regclass($1)) IS NOT NULL AS \"result\"",
+        "params": [
+          "\"public\".\"organizations_owner_id_idx_ade9f347\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.organization_member_permissions.organization_member_permissions_member_id_fkey",
+    "label": "Add foreign key \"organization_member_permissions_member_id_fkey\" on \"organization_member_permissions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "organization_member_permissions_member_id_fkey",
+        "table": "organization_member_permissions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"organization_member_permissions_member_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "organization_member_permissions_member_id_fkey",
+          "public",
+          "\"public\".\"organization_member_permissions\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"organization_member_permissions_member_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"organization_member_permissions\"\nADD CONSTRAINT \"organization_member_permissions_member_id_fkey\"\nFOREIGN KEY (\"member_id\")\nREFERENCES \"public\".\"organization_members\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"organization_member_permissions_member_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "organization_member_permissions_member_id_fkey",
+          "public",
+          "\"public\".\"organization_member_permissions\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.organization_members.organization_members_organization_id_fkey",
+    "label": "Add foreign key \"organization_members_organization_id_fkey\" on \"organization_members\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "organization_members_organization_id_fkey",
+        "table": "organization_members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"organization_members_organization_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "organization_members_organization_id_fkey",
+          "public",
+          "\"public\".\"organization_members\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"organization_members_organization_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"organization_members\"\nADD CONSTRAINT \"organization_members_organization_id_fkey\"\nFOREIGN KEY (\"organization_id\")\nREFERENCES \"public\".\"organizations\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"organization_members_organization_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "organization_members_organization_id_fkey",
+          "public",
+          "\"public\".\"organization_members\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.organization_members.organization_members_user_id_fkey",
+    "label": "Add foreign key \"organization_members_user_id_fkey\" on \"organization_members\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "organization_members_user_id_fkey",
+        "table": "organization_members"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"organization_members_user_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "organization_members_user_id_fkey",
+          "public",
+          "\"public\".\"organization_members\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"organization_members_user_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"organization_members\"\nADD CONSTRAINT \"organization_members_user_id_fkey\"\nFOREIGN KEY (\"user_id\")\nREFERENCES \"public\".\"users\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"organization_members_user_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "organization_members_user_id_fkey",
+          "public",
+          "\"public\".\"organization_members\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.organizations.organizations_owner_id_fkey",
+    "label": "Add foreign key \"organizations_owner_id_fkey\" on \"organizations\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "organizations_owner_id_fkey",
+        "table": "organizations"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"organizations_owner_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "organizations_owner_id_fkey",
+          "public",
+          "\"public\".\"organizations\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"organizations_owner_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"organizations\"\nADD CONSTRAINT \"organizations_owner_id_fkey\"\nFOREIGN KEY (\"owner_id\")\nREFERENCES \"public\".\"users\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"organizations_owner_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "organizations_owner_id_fkey",
+          "public",
+          "\"public\".\"organizations\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.invoice_balance_transfers.invoice_balance_transfers_manager_id_fkey",
+    "label": "Add foreign key \"invoice_balance_transfers_manager_id_fkey\" on \"invoice_balance_transfers\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "invoice_balance_transfers_manager_id_fkey",
+        "table": "invoice_balance_transfers"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"invoice_balance_transfers_manager_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "invoice_balance_transfers_manager_id_fkey",
+          "public",
+          "\"public\".\"invoice_balance_transfers\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"invoice_balance_transfers_manager_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"invoice_balance_transfers\"\nADD CONSTRAINT \"invoice_balance_transfers_manager_id_fkey\"\nFOREIGN KEY (\"manager_id\")\nREFERENCES \"public\".\"organizations\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"invoice_balance_transfers_manager_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "invoice_balance_transfers_manager_id_fkey",
+          "public",
+          "\"public\".\"invoice_balance_transfers\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.invoices.invoices_manager_id_fkey",
+    "label": "Add foreign key \"invoices_manager_id_fkey\" on \"invoices\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "invoices_manager_id_fkey",
+        "table": "invoices"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"invoices_manager_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "invoices_manager_id_fkey",
+          "public",
+          "\"public\".\"invoices\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"invoices_manager_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"invoices\"\nADD CONSTRAINT \"invoices_manager_id_fkey\"\nFOREIGN KEY (\"manager_id\")\nREFERENCES \"public\".\"organizations\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"invoices_manager_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "invoices_manager_id_fkey",
+          "public",
+          "\"public\".\"invoices\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.payment_allocations.payment_allocations_manager_id_fkey",
+    "label": "Add foreign key \"payment_allocations_manager_id_fkey\" on \"payment_allocations\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "payment_allocations_manager_id_fkey",
+        "table": "payment_allocations"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"payment_allocations_manager_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "payment_allocations_manager_id_fkey",
+          "public",
+          "\"public\".\"payment_allocations\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"payment_allocations_manager_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"payment_allocations\"\nADD CONSTRAINT \"payment_allocations_manager_id_fkey\"\nFOREIGN KEY (\"manager_id\")\nREFERENCES \"public\".\"organizations\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"payment_allocations_manager_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "payment_allocations_manager_id_fkey",
+          "public",
+          "\"public\".\"payment_allocations\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.payments.payments_manager_id_fkey",
+    "label": "Add foreign key \"payments_manager_id_fkey\" on \"payments\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "payments_manager_id_fkey",
+        "table": "payments"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"payments_manager_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "payments_manager_id_fkey",
+          "public",
+          "\"public\".\"payments\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"payments_manager_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"payments\"\nADD CONSTRAINT \"payments_manager_id_fkey\"\nFOREIGN KEY (\"manager_id\")\nREFERENCES \"public\".\"organizations\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"payments_manager_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "payments_manager_id_fkey",
+          "public",
+          "\"public\".\"payments\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.properties.properties_manager_id_fkey",
+    "label": "Add foreign key \"properties_manager_id_fkey\" on \"properties\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "properties_manager_id_fkey",
+        "table": "properties"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"properties_manager_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "properties_manager_id_fkey",
+          "public",
+          "\"public\".\"properties\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"properties_manager_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"properties\"\nADD CONSTRAINT \"properties_manager_id_fkey\"\nFOREIGN KEY (\"manager_id\")\nREFERENCES \"public\".\"organizations\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"properties_manager_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "properties_manager_id_fkey",
+          "public",
+          "\"public\".\"properties\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.property_charges.property_charges_manager_id_fkey",
+    "label": "Add foreign key \"property_charges_manager_id_fkey\" on \"property_charges\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "property_charges_manager_id_fkey",
+        "table": "property_charges"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"property_charges_manager_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "property_charges_manager_id_fkey",
+          "public",
+          "\"public\".\"property_charges\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"property_charges_manager_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"property_charges\"\nADD CONSTRAINT \"property_charges_manager_id_fkey\"\nFOREIGN KEY (\"manager_id\")\nREFERENCES \"public\".\"organizations\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"property_charges_manager_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "property_charges_manager_id_fkey",
+          "public",
+          "\"public\".\"property_charges\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.property_units.property_units_manager_id_fkey",
+    "label": "Add foreign key \"property_units_manager_id_fkey\" on \"property_units\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "property_units_manager_id_fkey",
+        "table": "property_units"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"property_units_manager_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "property_units_manager_id_fkey",
+          "public",
+          "\"public\".\"property_units\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"property_units_manager_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"property_units\"\nADD CONSTRAINT \"property_units_manager_id_fkey\"\nFOREIGN KEY (\"manager_id\")\nREFERENCES \"public\".\"organizations\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"property_units_manager_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "property_units_manager_id_fkey",
+          "public",
+          "\"public\".\"property_units\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.receipts.receipts_manager_id_fkey",
+    "label": "Add foreign key \"receipts_manager_id_fkey\" on \"receipts\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "receipts_manager_id_fkey",
+        "table": "receipts"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"receipts_manager_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "receipts_manager_id_fkey",
+          "public",
+          "\"public\".\"receipts\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"receipts_manager_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"receipts\"\nADD CONSTRAINT \"receipts_manager_id_fkey\"\nFOREIGN KEY (\"manager_id\")\nREFERENCES \"public\".\"organizations\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"receipts_manager_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "receipts_manager_id_fkey",
+          "public",
+          "\"public\".\"receipts\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.tenancies.tenancies_manager_id_fkey",
+    "label": "Add foreign key \"tenancies_manager_id_fkey\" on \"tenancies\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "tenancies_manager_id_fkey",
+        "table": "tenancies"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"tenancies_manager_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "tenancies_manager_id_fkey",
+          "public",
+          "\"public\".\"tenancies\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"tenancies_manager_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"tenancies\"\nADD CONSTRAINT \"tenancies_manager_id_fkey\"\nFOREIGN KEY (\"manager_id\")\nREFERENCES \"public\".\"organizations\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"tenancies_manager_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "tenancies_manager_id_fkey",
+          "public",
+          "\"public\".\"tenancies\""
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.tenants.tenants_manager_id_fkey",
+    "label": "Add foreign key \"tenants_manager_id_fkey\" on \"tenants\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "tenants_manager_id_fkey",
+        "table": "tenants"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"tenants_manager_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "tenants_manager_id_fkey",
+          "public",
+          "\"public\".\"tenants\""
+        ]
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"tenants_manager_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"tenants\"\nADD CONSTRAINT \"tenants_manager_id_fkey\"\nFOREIGN KEY (\"manager_id\")\nREFERENCES \"public\".\"organizations\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"tenants_manager_id_fkey\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "tenants_manager_id_fkey",
+          "public",
+          "\"public\".\"tenants\""
+        ]
+      }
+    ]
+  }
+]
