@@ -3696,13 +3696,6 @@
                   "kind": "scalar"
                 }
               },
-              "role": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/text@1",
-                  "kind": "scalar"
-                }
-              },
               "status": {
                 "nullable": false,
                 "type": {
@@ -3799,9 +3792,6 @@
                 },
                 "phone": {
                   "column": "phone"
-                },
-                "role": {
-                  "column": "role"
                 },
                 "status": {
                   "column": "status"
@@ -6441,15 +6431,6 @@
                   "nativeType": "text",
                   "nullable": false
                 },
-                "role": {
-                  "codecId": "pg/text@1",
-                  "default": {
-                    "kind": "literal",
-                    "value": "administrator"
-                  },
-                  "nativeType": "text",
-                  "nullable": false
-                },
                 "status": {
                   "codecId": "pg/text@1",
                   "default": {
@@ -6606,7 +6587,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "4c9909baf998f64c2671b5b8ff914a9d1ca520a7b674781fe089884b29602c9a"
+    "storageHash": "8d7aab5a39a175c49a9a57f9bb852e2ec87a26ef70275ffa70199d7779e8edaf"
   },
   "execution": {
     "executionHash": "f2ac236688d05be67ab041b7518a624cc624cb66d24935f70a026ff54b86e6b8",

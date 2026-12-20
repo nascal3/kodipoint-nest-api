@@ -21,17 +21,26 @@ export class UsersService {
   /**
    * Get the authenticated manager's profile.
    */
-  async getProfile(managerId: string) {
-    const user = await this.prisma.db.orm.public.User.where({
-      id: managerId,
-    }).first();
+  async getProfile(managerId: string, organizationId: string) {
+    const [user, member] = await Promise.all([
+      this.prisma.db.orm.public.User.where({
+        id: managerId,
+      }).first(),
+      this.prisma.db.orm.public.OrganizationMember.where({
+        organizationId,
+        userId: managerId,
+      }).first(),
+    ]);
 
     if (!user) {
       this.logger.warn(`Profile lookup failed: userId=${managerId} not found`);
       throw new NotFoundException('User profile not found');
     }
 
-    return this.toSafeUser(user);
+    return {
+      ...this.toSafeUser(user),
+      is_owner: member?.isOwner ?? false,
+    };
   }
 
   /**

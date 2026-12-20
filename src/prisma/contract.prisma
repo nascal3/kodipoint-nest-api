@@ -13,7 +13,6 @@ model User {
   lastName          String @map("last_name")
   address           String
   phone             String
-  role              String @default("administrator")
   status            UserStatus @default(ACTIVE)
   passwordUpdatedAt DateTime @map("password_updated_at")
 
