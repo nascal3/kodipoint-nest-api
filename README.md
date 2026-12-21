@@ -101,6 +101,188 @@ $ npm run test:e2e
 $ npm run test:cov
 ```
 
+## Deployment with Portainer
+
+You can deploy this API to a Docker host using [Portainer](https://www.portainer.io) and the **Web Editor** option, which deploys a Docker Compose stack without needing files on disk.
+
+### Steps
+
+1. In Portainer, go to **Stacks** → **Add stack**.
+2. Give the stack a name (e.g. `kodipoint-api`).
+3. Under **Deployment method**, choose **Web editor**.
+4. Paste the Docker Compose configuration below into the editor.
+5. Add your environment variables in the **Environment variables** section below the editor (or leave them empty and fill in the defaults).
+6. Click **Deploy the stack**.
+
+### Docker Compose configuration
+
+```yaml
+services:
+  api:
+    image: nascal3/kodipoint-nest-api:latest
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      RABBITMQ_URL: amqp://rabbitmq:5672
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-24h}
+      AFRICASTALKING_USERNAME: ${AFRICASTALKING_USERNAME}
+      AFRICASTALKING_API_KEY: ${AFRICASTALKING_API_KEY}
+      SMS_PROVIDER: ${SMS_PROVIDER:-africas_talking}
+      SMTP_HOST: ${SMTP_HOST}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER}
+      SMTP_PASS: ${SMTP_PASS}
+      MAIL_FROM: ${MAIL_FROM}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
+      GOOGLE_CALLBACK_URL: ${GOOGLE_CALLBACK_URL}
+      FRONTEND_URL: ${FRONTEND_URL}
+    expose:
+      - "3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:1.27-alpine
+    ports:
+      - "${NGINX_HTTP_PORT:-8080}:80"
+    configs:
+      - source: nginx_conf
+        target: /etc/nginx/conf.d/default.conf
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-kodipoint}
+      POSTGRES_USER: ${POSTGRES_USER:-kodipoint}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-kodipoint}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+configs:
+  nginx_conf:
+    content: |
+      server_tokens off;
+      map $$http_upgrade $$connection_upgrade {
+          default upgrade;
+          '' close;
+      }
+      upstream kodipoint_api {
+          server api:3000;
+          keepalive 32;
+      }
+      server {
+          listen 80;
+          server_name _;
+          client_max_body_size 10m;
+          gzip on;
+          gzip_vary on;
+          gzip_min_length 1024;
+          gzip_types application/json application/javascript text/plain text/css text/xml application/xml;
+          location / {
+              proxy_pass http://kodipoint_api;
+              proxy_http_version 1.1;
+              proxy_set_header Upgrade $$http_upgrade;
+              proxy_set_header Connection $$connection_upgrade;
+              proxy_set_header Host $$host;
+              proxy_set_header X-Real-IP $$remote_addr;
+              proxy_set_header X-Forwarded-For $$proxy_add_x_forwarded_for;
+              proxy_set_header X-Forwarded-Proto $$scheme;
+              proxy_connect_timeout 10s;
+              proxy_send_timeout 60s;
+              proxy_read_timeout 60s;
+          }
+      }
+
+volumes:
+  postgres_data:
+  rabbitmq_data:
+  redis_data:
+```
+
+### Environment variables
+
+Set the following variables in Portainer's **Environment variables** section when deploying the stack:
+
+```env
+NODE_ENV=production
+# The KodiPoint FrontEnd URL:
+FRONTEND_URL=http://kodipoint-frontend:4200
+
+# Port used to access the API through nginx:
+NGINX_HTTP_PORT=80
+
+# PostgreSQL configs:
+POSTGRES_USER=kodipoint
+POSTGRES_PASSWORD=kodipoint
+POSTGRES_DB=kodipoint
+
+# Auth process configs:
+JWT_SECRET="replace-with-a-long-random-secret"
+JWT_EXPIRES_IN="24h"
+
+# SMS client configs:
+AFRICASTALKING_USERNAME=<your_set_user_name>
+AFRICASTALKING_API_KEY=<your_api_key>
+SMS_PROVIDER="africas_talking"
+
+# SMTP for Email sending configs:
+SMTP_HOST=<your_smtp_host>
+SMTP_PORT=587
+SMTP_SECURE=false
+SMTP_USER=<your_smtp_user_name>
+SMTP_PASS=<your_smtp_password>
+MAIL_FROM=<email to show on "From" e.g "mail <mail@mail.com>">
+
+# Google configs:
+GOOGLE_CLIENT_ID=<your_client_ID>
+GOOGLE_CLIENT_SECRET=<your_client_key>
+GOOGLE_CALLBACK_URL=<http://your-backend-url:8080/api/v1/auth/google/redirect>
+```
+
+> **Note:** The API is not exposed directly to the host. The `nginx` service publishes port `NGINX_HTTP_PORT` (default `8080`) and reverse-proxies to the API. Replace the placeholder values with your real credentials before deploying.
+
 ## Deployment
 
 When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
