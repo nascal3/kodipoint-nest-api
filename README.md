@@ -247,6 +247,7 @@ Set the following variables in Portainer's **Environment variables** section whe
 
 ```env
 NODE_ENV=production
+
 # The KodiPoint FrontEnd URL:
 FRONTEND_URL=http://kodipoint-frontend:4200
 
