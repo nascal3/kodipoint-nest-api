@@ -23,6 +23,8 @@ import { DocumentsModule } from './documents/documents.module';
 import { ReportsModule } from './reports/reports.module';
 import { QueuesModule } from './queues/queues.module';
 import { HealthModule } from './health/health.module.js';
+import { InternalAdminModule } from './internal-admin/internal-admin.module';
+import { RuntimeConfigModule } from './runtime-config/runtime-config.module';
 
 @Module({
   imports: [
@@ -52,6 +54,8 @@ import { HealthModule } from './health/health.module.js';
     ReportsModule,
     QueuesModule,
     HealthModule,
+    RuntimeConfigModule,
+    InternalAdminModule,
   ],
   providers: [
     {
